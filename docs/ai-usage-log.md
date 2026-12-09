@@ -1,0 +1,26 @@
+
+# AI Usage Log
+
+This log records actual AI assistance, the files involved, and human verification. Drafted files must not be reported as tested or approved before verification.
+
+| Date | Team member | AI Tool | Task / Purpose | Files | Verification | PR |
+|---|---|---|---|---|---|---|
+| 2026-12-09 | Nermin (R5) | ChatGPT | Drafted governance documentation based on the CourierTrack playbook. | `.github/pull_request_template.md`, `docs/dependencies.md`, `docs/ai-usage-log.md` | File locations checked. Ayaz reviewed and approved PR #2. Further verification remains pending. | [PR #2](https://github.com/MuradHsynv/couriertrack/pull/2) |
+| 2026-12-09 | Nermin (R5) | ChatGPT | Prepared initial user story and acceptance scenario drafts. | `docs/user-stories.md`, `docs/gwt-scenarios.md` | Drafts only. Team review and GitHub submission pending. | Not submitted |
+| 2026-12-09 | Nermin (R5) | ChatGPT | Prepared initial architecture decision and diagram drafts. | `docs/adr/ADR-001-architecture.md`, `docs/adr/ADR-002-technology.md`, `docs/adr/ADR-003-concurrency.md`, `docs/c4/context.md`, `docs/c4/container.md` | Drafts only. Architecture verification pending. | Not submitted |
+| 2026-12-09 | Nermin (R5) | ChatGPT | Prepared starter schema tests and project README. | `tests/unit/test_validation_schemas.py`, `README.md` | Drafts only. Tests have not been run against the team's application. | Not submitted |
+
+## Verification Checklist
+
+- [ ] Review all AI-assisted files and confirm understanding.
+- [ ] Verify documentation against the team's actual implementation.
+- [ ] Run schema validation tests against the implemented Pydantic schemas.
+- [ ] Verify any additional dependencies on PyPI.
+- [ ] Confirm no credentials or private customer information were shared with AI tools.
+
+## Notes
+
+- AI-generated drafts require human review before merging.
+- PR #2 contains only the three governance files.
+- Remaining drafts will be submitted in separate pull requests.
+- AI usage records will be updated as verification and testing are completed.
