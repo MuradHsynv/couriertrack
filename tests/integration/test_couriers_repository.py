@@ -5,70 +5,22 @@ get_for_update() must take a real row lock: that lock is what stops two
 dispatchers from overfilling a courier at the same moment (BR-5).
 """
 
-import os
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from couriertrack.couriers.ports import CourierDTO, CouriersPort
 from couriertrack.couriers.repository import CouriersRepository
-from couriertrack.shared.config import settings
 
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture(scope="module")
-def engine():
-    db_engine = create_engine(settings.DATABASE_URL)
-    try:
-        with db_engine.connect():
-            pass
-    except OperationalError:
-        if os.getenv("CI"):
-            raise
-        pytest.skip("PostgreSQL is not reachable; run `docker compose up -d db`")
-    command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
-    yield db_engine
-    db_engine.dispose()
-
-
-@pytest.fixture
-def session(engine):
-    """A Session inside an outer transaction that is always rolled back."""
-    connection = engine.connect()
-    outer = connection.begin()
-    db_session = Session(bind=connection, join_transaction_mode="create_savepoint")
-    yield db_session
-    db_session.close()
-    outer.rollback()
-    connection.close()
+# `engine`, `session` and `committed_courier` come from tests/integration/conftest.py.
 
 
 @pytest.fixture
 def repo(session) -> CouriersRepository:
     return CouriersRepository(session)
-
-
-@pytest.fixture
-def committed_courier(engine):
-    """A courier that other connections can see; deleted again afterwards."""
-    courier_id = uuid4()
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                "INSERT INTO couriers (id, name, phone) VALUES (:id, 'Lock Test', '+994500000000')"
-            ),
-            {"id": courier_id},
-        )
-    yield courier_id
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM couriers WHERE id = :id"), {"id": courier_id})
 
 
 def test_repository_satisfies_the_couriers_port(repo) -> None:
