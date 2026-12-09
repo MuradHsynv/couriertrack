@@ -1,9 +1,12 @@
-.PHONY: up down test lint fmt migrate
+.PHONY: up down reset test lint format fmt migrate
 
 up:
 	docker compose up --build
 
 down:
+	docker compose down
+
+reset:
 	docker compose down -v
 
 test:
@@ -12,7 +15,7 @@ test:
 lint:
 	ruff check . && ruff format --check .
 
-fmt:
+format fmt:
 	ruff check --fix . && ruff format .
 
 migrate:
