@@ -1,0 +1,105 @@
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from couriertrack.shared.config import settings
+from couriertrack.shared.db import engine
+from couriertrack.shared.errors import AppError
+from couriertrack.shared.logging import configure_logging, get_logger
+from couriertrack.shared.middleware import RequestContextMiddleware
+
+configure_logging()
+logger = get_logger("couriertrack.main")
+
+
+def _error_payload(
+    code: str, message: str, details: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    return {
+        "error": {
+            "code": code,
+            "message": message,
+            "details": details or {},
+        }
+    }
+
+
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title="CourierTrack API",
+        version=settings.APP_VERSION,
+    )
+    application.add_middleware(RequestContextMiddleware)
+
+    @application.exception_handler(AppError)
+    async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_payload(exc.code, exc.message, exc.details),
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def handle_validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        sanitized_errors = [
+            {
+                "loc": list(err.get("loc", [])),
+                "msg": err.get("msg", "Invalid value"),
+                "type": err.get("type", "value_error"),
+            }
+            for err in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=422,
+            content=_error_payload(
+                "VALIDATION_ERROR",
+                "Request validation failed.",
+                {"errors": sanitized_errors},
+            ),
+        )
+
+    @application.exception_handler(StarletteHTTPException)
+    async def handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        code = "NOT_FOUND" if exc.status_code == 404 else f"HTTP_{exc.status_code}"
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_payload(code, str(exc.detail)),
+        )
+
+    @application.exception_handler(Exception)
+    async def handle_unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("unhandled_exception", error_type=type(exc).__name__)
+        return JSONResponse(
+            status_code=500,
+            content=_error_payload(
+                "INTERNAL_ERROR",
+                "An unexpected internal error occurred.",
+            ),
+        )
+
+    @application.get("/health", tags=["system"])
+    def health_check() -> JSONResponse:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SET LOCAL statement_timeout = '2000ms'"))
+                conn.execute(text("SELECT 1"))
+            return JSONResponse(
+                status_code=200,
+                content={"status": "ok", "db": "ok"},
+            )
+        except Exception:
+            logger.warning("health_check_failed")
+            return JSONResponse(
+                status_code=503,
+                content={"status": "degraded", "db": "down"},
+            )
+
+    return application
+
+
+app = create_app()
