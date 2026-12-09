@@ -1,0 +1,31 @@
+# Default fallback owner
+* @MuradHsynv
+
+# Infrastructure, CI/CD, and shared architecture
+/.github/ @MuradHsynv
+/Dockerfile @MuradHsynv
+/docker-compose.yml @MuradHsynv
+/pyproject.toml @MuradHsynv
+/Makefile @MuradHsynv
+/src/couriertrack/shared/ @MuradHsynv
+
+# Database migrations (001-002 Qedir, 003 Royal)
+/migrations/ @qedir314 @RoyalAskarov @MuradHsynv
+
+# Core domain modules
+/src/couriertrack/orders/ @qedir314 @MuradHsynv
+/src/couriertrack/couriers/ @qedir314 @MuradHsynv
+
+# Hard-part state machine & tracking commands (2-approval rule on engine & transitions)
+/src/couriertrack/tracking/engine.py @RoyalAskarov @MuradHsynv @qedir314
+/src/couriertrack/tracking/transitions.py @RoyalAskarov @MuradHsynv @qedir314
+/src/couriertrack/tracking/history.py @RoyalAskarov @MuradHsynv
+/src/couriertrack/tracking/api.py @RoyalAskarov @MuradHsynv
+
+# Public tracking API & lightweight web frontend
+/src/couriertrack/tracking/public_api.py @bagirzadeayaz @qedir314
+/src/couriertrack/web/ @bagirzadeayaz @qedir314
+
+# Automated test suites & documentation
+/tests/ @MuradHsynv @bagirzadeayaz @rahimovanarmin
+/docs/ @rahimovanarmin @MuradHsynv

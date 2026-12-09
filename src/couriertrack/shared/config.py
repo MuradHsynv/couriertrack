@@ -1,0 +1,23 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ACTIVE_ORDER_STATUSES: frozenset[str] = frozenset({"ASSIGNED", "PICKED_UP", "IN_TRANSIT", "FAILED"})
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    DATABASE_URL: str = (
+        "postgresql+psycopg://courier:change_me_local_only@localhost:5432/couriertrack"
+    )
+    APP_ENV: str = "development"
+    APP_VERSION: str = "1.0.0"
+    LOG_LEVEL: str = "INFO"
+    MAX_ACTIVE_ORDERS: int = 5
+    MAX_ATTEMPTS: int = 3
+
+
+settings = Settings()
