@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from couriertrack.couriers.api import router as couriers_router
 from couriertrack.shared.config import settings
 from couriertrack.shared.db import engine
 from couriertrack.shared.errors import AppError
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
         version=settings.APP_VERSION,
     )
     application.add_middleware(RequestContextMiddleware)
+    application.include_router(couriers_router)
 
     @application.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:

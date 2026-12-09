@@ -5,18 +5,14 @@ CHECK constraints and indexes are the database's last line of defence for the
 business rules, so we prove they exist instead of trusting the migration code.
 """
 
-import os
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.exc import IntegrityError, OperationalError
-
-from couriertrack.shared.config import settings
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,23 +35,8 @@ def test_migration_chain_is_linear_001_then_002() -> None:
 
 
 # --------------------------------------------------------------------------
-# Real schema (needs PostgreSQL)
+# Real schema (needs PostgreSQL; `engine` comes from tests/integration/conftest.py)
 # --------------------------------------------------------------------------
-
-
-@pytest.fixture(scope="module")
-def engine():
-    db_engine = create_engine(settings.DATABASE_URL)
-    try:
-        with db_engine.connect():
-            pass
-    except OperationalError:
-        if os.getenv("CI"):
-            raise
-        pytest.skip("PostgreSQL is not reachable; run `docker compose up -d db`")
-    command.upgrade(alembic_config(), "head")
-    yield db_engine
-    db_engine.dispose()
 
 
 @pytest.fixture
