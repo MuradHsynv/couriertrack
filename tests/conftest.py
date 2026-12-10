@@ -1,5 +1,6 @@
 """Root pytest fixtures shared across unit, integration, and hard-part suites."""
 
+import itertools
 import os
 from collections.abc import Generator
 from pathlib import Path
@@ -52,6 +53,59 @@ def session(engine: Engine) -> Generator[Session, None, None]:
 
 
 @pytest.fixture
+def insert_courier(session: Session):
+    """Insert a courier row in the test session; returns its UUID."""
+
+    def _insert(
+        name: str = "Test Courier",
+        phone: str = "+994501112233",
+        is_active: bool = True,
+    ) -> UUID:
+        courier_id = uuid4()
+        session.execute(
+            text(
+                "INSERT INTO couriers (id, name, phone, is_active) "
+                "VALUES (:id, :name, :phone, :is_active)"
+            ),
+            {"id": courier_id, "name": name, "phone": phone, "is_active": is_active},
+        )
+        return courier_id
+
+    return _insert
+
+
+@pytest.fixture
+def insert_order(session: Session):
+    """Insert an order row in the test session; returns its UUID."""
+    numbers = itertools.count(1)
+
+    def _insert(
+        status: str = "CREATED",
+        courier_id: UUID | None = None,
+        delivery_attempts: int = 0,
+        reference: str | None = None,
+    ) -> UUID:
+        order_id = uuid4()
+        session.execute(
+            text(
+                "INSERT INTO orders (id, reference, recipient_name, pickup_address, "
+                "dropoff_address, status, courier_id, delivery_attempts) VALUES "
+                "(:id, :reference, 'Ali', 'Baku 1', 'Baku 2', :status, :courier_id, :attempts)"
+            ),
+            {
+                "id": order_id,
+                "reference": reference or f"CT-T{next(numbers):05d}",
+                "status": status,
+                "courier_id": courier_id,
+                "attempts": delivery_attempts,
+            },
+        )
+        return order_id
+
+    return _insert
+
+
+@pytest.fixture
 def committed_courier(engine: Engine) -> Generator[UUID, None, None]:
     """Courier committed in its own transaction for multi-connection lock tests."""
     courier_id = uuid4()
@@ -68,6 +122,25 @@ def committed_courier(engine: Engine) -> Generator[UUID, None, None]:
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM couriers WHERE id = :id"), {"id": courier_id})
+
+
+@pytest.fixture
+def committed_order(engine: Engine) -> Generator[UUID, None, None]:
+    """Order committed in its own transaction for concurrency tests; deleted afterwards."""
+    order_id = uuid4()
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO orders (id, reference, recipient_name, pickup_address, "
+                "dropoff_address) VALUES (:id, :ref, 'Ali', 'Baku 1', 'Baku 2')"
+            ),
+            {"id": order_id, "ref": f"CT-C{order_id.hex[:6].upper()}"},
+        )
+    try:
+        yield order_id
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM orders WHERE id = :id"), {"id": order_id})
 
 
 @pytest.fixture

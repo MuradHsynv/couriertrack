@@ -1,13 +1,11 @@
-"""AST import-boundary enforcement tests (ADR-001).
+"""AST import-boundary and single-writer enforcement tests (ADR-001).
 
-Every module under `src/couriertrack/<domain>` may only depend on:
-- Python standard library and third-party packages
-- `couriertrack.shared.*`
-- Its own package (`couriertrack.<domain>.*`)
-- Public port interfaces (`couriertrack.<other_domain>.ports`)
-
-Direct imports of another domain's models, repositories, services, engines, or
-routers are forbidden so module boundaries remain enforceable at CI time.
+Enforces two architectural invariants across `src/couriertrack/`:
+1. Import boundaries: domain modules (`orders`, `couriers`, `tracking`, `web`)
+   may only import `couriertrack.shared.*`, their own package, or public port
+   interfaces (`couriertrack.<other_domain>.ports`).
+2. Single-writer rule: `update_if_version()` may ONLY be called from
+   `src/couriertrack/tracking/engine.py`.
 """
 
 import ast
@@ -16,6 +14,7 @@ from pathlib import Path
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "couriertrack"
 DOMAIN_MODULES = {"orders", "couriers", "tracking", "web"}
 SHARED_MODULE = "shared"
+ALLOWED_UPDATE_CALLERS = {"tracking/engine.py"}
 
 
 def _resolve_module_path(file_path: Path) -> str:
@@ -119,3 +118,31 @@ def test_module_boundaries_are_respected() -> None:
                 violations.append(violation)
 
     assert not violations, "ADR-001 module boundary violations found:\n" + "\n".join(violations)
+
+
+def test_only_tracking_engine_calls_update_if_version() -> None:
+    """ADR-001 single-writer rule: only `tracking/engine.py` may call `update_if_version()`."""
+    unauthorized_calls: list[str] = []
+
+    for py_file in sorted(SRC_ROOT.rglob("*.py")):
+        rel_str = py_file.relative_to(SRC_ROOT).as_posix()
+        if rel_str in ALLOWED_UPDATE_CALLERS:
+            continue
+
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            is_target_call = (
+                isinstance(func, ast.Attribute) and func.attr == "update_if_version"
+            ) or (isinstance(func, ast.Name) and func.id == "update_if_version")
+            if is_target_call:
+                unauthorized_calls.append(
+                    f"{rel_str}:{node.lineno} -> unauthorized call to 'update_if_version()' "
+                    "(only 'tracking/engine.py' may call it)"
+                )
+
+    assert not unauthorized_calls, "ADR-001 single-writer violations found:\n" + "\n".join(
+        unauthorized_calls
+    )
