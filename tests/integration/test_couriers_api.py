@@ -5,7 +5,7 @@ with a rolled-back session, and the ActiveOrderCounter with a fake until
 orders/repository.py exists (Day 3).
 """
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -97,6 +97,37 @@ def test_patch_unknown_courier_returns_404_envelope(api) -> None:
 
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "COURIER_NOT_FOUND"
+
+
+@pytest.fixture
+def api_real_counter(session):
+    """TestClient with only get_db overridden: PATCH uses the real OrdersRepository counter."""
+    app.dependency_overrides[get_db] = lambda: session
+    with TestClient(app) as client:
+        yield client
+    app.dependency_overrides.clear()
+
+
+def test_patch_uses_the_real_active_order_counter(api_real_counter, insert_order) -> None:
+    courier_id = create(api_real_counter).json()["id"]
+    insert_order(status="FAILED", courier_id=UUID(courier_id), delivery_attempts=1)
+
+    res = api_real_counter.patch(f"/couriers/{courier_id}", json={"is_active": False})
+
+    assert res.status_code == 409
+    assert res.json()["error"]["details"] == {"active_orders": 1}
+
+
+def test_patch_deactivates_with_the_real_counter_when_no_active_orders(
+    api_real_counter, insert_order
+) -> None:
+    courier_id = create(api_real_counter).json()["id"]
+    insert_order(status="DELIVERED", courier_id=UUID(courier_id))
+
+    res = api_real_counter.patch(f"/couriers/{courier_id}", json={"is_active": False})
+
+    assert res.status_code == 200
+    assert res.json()["is_active"] is False
 
 
 def test_patch_without_is_active_returns_422(api) -> None:

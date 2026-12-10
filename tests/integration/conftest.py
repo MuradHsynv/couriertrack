@@ -4,6 +4,7 @@ Murad's tests/conftest.py (Day 3, R1-S7) may later replace these with the
 team-wide fixtures; until then they keep the integration suites consistent.
 """
 
+import itertools
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -50,6 +51,72 @@ def session(engine):
     db_session.close()
     outer.rollback()
     connection.close()
+
+
+@pytest.fixture
+def insert_courier(session):
+    """Insert a courier row in the test session; returns its id."""
+
+    def _insert(name: str = "Test Courier", phone: str = "+994501112233", is_active: bool = True):
+        courier_id = uuid4()
+        session.execute(
+            text(
+                "INSERT INTO couriers (id, name, phone, is_active) "
+                "VALUES (:id, :name, :phone, :is_active)"
+            ),
+            {"id": courier_id, "name": name, "phone": phone, "is_active": is_active},
+        )
+        return courier_id
+
+    return _insert
+
+
+@pytest.fixture
+def insert_order(session):
+    """Insert an order row in the test session (the order service comes in R2-S5)."""
+    numbers = itertools.count(1)
+
+    def _insert(
+        status: str = "CREATED",
+        courier_id=None,
+        delivery_attempts: int = 0,
+        reference: str | None = None,
+    ):
+        order_id = uuid4()
+        session.execute(
+            text(
+                "INSERT INTO orders (id, reference, recipient_name, pickup_address, "
+                "dropoff_address, status, courier_id, delivery_attempts) VALUES "
+                "(:id, :reference, 'Ali', 'Baku 1', 'Baku 2', :status, :courier_id, :attempts)"
+            ),
+            {
+                "id": order_id,
+                "reference": reference or f"CT-T{next(numbers):05d}",
+                "status": status,
+                "courier_id": courier_id,
+                "attempts": delivery_attempts,
+            },
+        )
+        return order_id
+
+    return _insert
+
+
+@pytest.fixture
+def committed_order(engine):
+    """An order other connections can see (needed for concurrency tests); deleted afterwards."""
+    order_id = uuid4()
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO orders (id, reference, recipient_name, pickup_address, "
+                "dropoff_address) VALUES (:id, :ref, 'Ali', 'Baku 1', 'Baku 2')"
+            ),
+            {"id": order_id, "ref": f"CT-C{order_id.hex[:6].upper()}"},
+        )
+    yield order_id
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM orders WHERE id = :id"), {"id": order_id})
 
 
 @pytest.fixture
