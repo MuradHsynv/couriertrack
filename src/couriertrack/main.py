@@ -12,6 +12,7 @@ from couriertrack.shared.db import engine
 from couriertrack.shared.errors import AppError
 from couriertrack.shared.logging import configure_logging, get_logger
 from couriertrack.shared.middleware import RequestContextMiddleware
+from couriertrack.tracking.public_api import router as public_tracking_router
 
 configure_logging()
 logger = get_logger("couriertrack.main")
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
     )
     application.add_middleware(RequestContextMiddleware)
     application.include_router(couriers_router)
+    application.include_router(public_tracking_router)
 
     @application.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
