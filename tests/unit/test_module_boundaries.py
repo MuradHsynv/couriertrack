@@ -17,16 +17,16 @@ SHARED_MODULE = "shared"
 ALLOWED_UPDATE_CALLERS = {"tracking/engine.py"}
 
 
-def _resolve_module_path(file_path: Path) -> str:
-    rel = file_path.relative_to(SRC_ROOT)
+def _resolve_package_parts(file_path: Path, src_root: Path) -> list[str]:
+    """Return the package path components for `file_path` (preserving `__init__.py` packages)."""
+    rel = file_path.relative_to(src_root)
     parts = list(rel.with_suffix("").parts)
     if parts[-1] == "__init__":
-        parts = parts[:-1]
-    return ".".join(["couriertrack", *parts])
+        return ["couriertrack", *parts[:-1]]
+    return ["couriertrack", *parts[:-1]]
 
 
-def _resolve_relative_import(current_module: str, node: ast.ImportFrom) -> str:
-    package_parts = current_module.split(".")[:-1]
+def _resolve_relative_import(package_parts: list[str], node: ast.ImportFrom) -> str:
     up = node.level - 1
     if up > len(package_parts):
         return ""
@@ -36,29 +36,47 @@ def _resolve_relative_import(current_module: str, node: ast.ImportFrom) -> str:
     return ".".join(base)
 
 
-def _iter_imported_targets(file_path: Path, current_module: str) -> list[tuple[int, str, bool]]:
-    """Return `(lineno, target_module, is_top_level)` for every import in `file_path`."""
-    tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
-    top_level_nodes = set(tree.body)
-    results: list[tuple[int, str, bool]] = []
+class _ImportVisitor(ast.NodeVisitor):
+    """Collect `(lineno, target_module, is_inside_function)` across an AST."""
 
-    for node in ast.walk(tree):
-        is_top = node in top_level_nodes
-        if isinstance(node, ast.Import):
+    def __init__(self, package_parts: list[str]) -> None:
+        self._package_parts = package_parts
+        self._function_depth = 0
+        self.imports: list[tuple[int, str, bool]] = []
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._function_depth += 1
+        self.generic_visit(node)
+        self._function_depth -= 1
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._function_depth += 1
+        self.generic_visit(node)
+        self._function_depth -= 1
+
+    def visit_Import(self, node: ast.Import) -> None:
+        in_func = self._function_depth > 0
+        for alias in node.names:
+            self.imports.append((node.lineno, alias.name, in_func))
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        in_func = self._function_depth > 0
+        target = (
+            _resolve_relative_import(self._package_parts, node)
+            if node.level > 0
+            else (node.module or "")
+        )
+        if target:
+            self.imports.append((node.lineno, target, in_func))
             for alias in node.names:
-                results.append((node.lineno, alias.name, is_top))
-        elif isinstance(node, ast.ImportFrom):
-            target = (
-                _resolve_relative_import(current_module, node)
-                if node.level > 0
-                else (node.module or "")
-            )
-            if target:
-                results.append((node.lineno, target, is_top))
-                for alias in node.names:
-                    results.append((node.lineno, f"{target}.{alias.name}", is_top))
+                self.imports.append((node.lineno, f"{target}.{alias.name}", in_func))
 
-    return results
+
+def _iter_imported_targets(file_path: Path, src_root: Path) -> list[tuple[int, str, bool]]:
+    tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
+    visitor = _ImportVisitor(_resolve_package_parts(file_path, src_root))
+    visitor.visit(tree)
+    return visitor.imports
 
 
 def _check_violation(
@@ -66,7 +84,7 @@ def _check_violation(
     rel_file: str,
     lineno: int,
     target: str,
-    is_top_level: bool,
+    is_inside_function: bool,
 ) -> str | None:
     if not target.startswith("couriertrack."):
         return None
@@ -86,7 +104,7 @@ def _check_violation(
     if owner == SHARED_MODULE:
         if target_pkg in DOMAIN_MODULES:
             is_port = len(parts) >= 3 and parts[2] == "ports"
-            if rel_file == "shared/dependencies.py" and (is_port or not is_top_level):
+            if rel_file == "shared/dependencies.py" and (is_port or is_inside_function):
                 return None
             return f"{rel_file}:{lineno} -> shared cannot import '{target}'"
         return None
@@ -103,20 +121,24 @@ def _check_violation(
     return None
 
 
-def test_module_boundaries_are_respected() -> None:
+def find_boundary_violations(src_root: Path) -> list[str]:
     violations: list[str] = []
 
-    for py_file in sorted(SRC_ROOT.rglob("*.py")):
-        rel = py_file.relative_to(SRC_ROOT)
+    for py_file in sorted(src_root.rglob("*.py")):
+        rel = py_file.relative_to(src_root)
         rel_str = rel.as_posix()
         owner = "main" if len(rel.parts) == 1 else rel.parts[0]
-        current_module = _resolve_module_path(py_file)
 
-        for lineno, target, is_top_level in _iter_imported_targets(py_file, current_module):
-            violation = _check_violation(owner, rel_str, lineno, target, is_top_level)
+        for lineno, target, is_inside_function in _iter_imported_targets(py_file, src_root):
+            violation = _check_violation(owner, rel_str, lineno, target, is_inside_function)
             if violation is not None:
                 violations.append(violation)
 
+    return violations
+
+
+def test_module_boundaries_are_respected() -> None:
+    violations = find_boundary_violations(SRC_ROOT)
     assert not violations, "ADR-001 module boundary violations found:\n" + "\n".join(violations)
 
 
@@ -146,3 +168,37 @@ def test_only_tracking_engine_calls_update_if_version() -> None:
     assert not unauthorized_calls, "ADR-001 single-writer violations found:\n" + "\n".join(
         unauthorized_calls
     )
+
+
+def test_relative_import_in_package_initializer_is_caught(tmp_path: Path) -> None:
+    """Regression: `from ..tracking import history` inside `orders/__init__.py` must fail."""
+    orders_dir = tmp_path / "orders"
+    orders_dir.mkdir()
+    (orders_dir / "__init__.py").write_text("from ..tracking import history\n", encoding="utf-8")
+
+    violations = find_boundary_violations(tmp_path)
+    assert any(
+        "orders/__init__.py:1" in v and "couriertrack.tracking.history" in v for v in violations
+    )
+
+
+def test_shared_dependencies_requires_function_scope_for_concrete_imports(tmp_path: Path) -> None:
+    """Regression: module-level `if` blocks in `shared/dependencies.py` are rejected, while
+    provider functions importing concrete repositories pass."""
+    shared_dir = tmp_path / "shared"
+    shared_dir.mkdir()
+    (shared_dir / "dependencies.py").write_text(
+        "from couriertrack.orders.ports import OrdersPort\n"
+        "if True:\n"
+        "    from couriertrack.orders.repository import OrdersRepository\n"
+        "def get_orders_repo() -> OrdersPort:\n"
+        "    from couriertrack.couriers.repository import CouriersRepository\n"
+        "    return CouriersRepository  # type: ignore[return-value]\n",
+        encoding="utf-8",
+    )
+
+    violations = find_boundary_violations(tmp_path)
+    assert violations
+    assert all("shared/dependencies.py:3" in v for v in violations)
+    assert any("OrdersRepository" in v for v in violations)
+    assert not any("CouriersRepository" in v for v in violations)
