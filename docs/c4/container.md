@@ -28,12 +28,12 @@ flowchart TB
     dispatcher -->|Browser UI / REST operations| web
     customer -->|Reference lookup| web
     courier -.->|Delivery updates communicated to| dispatcher
-    web -->|HTTP fetch() requests| orders
-    web -->|HTTP fetch() requests| couriers
-    web -->|HTTP fetch() requests| tracking
+    web -->|HTTP requests| orders
+    web -->|HTTP requests| couriers
+    web -->|HTTP requests| tracking
 
     orders -.->|HistoryPort protocol| tracking
-    tracking -.->|OrdersPort and CouriersPort protocols| orders
+    tracking -.->|OrdersPort| orders
     tracking -.->|CouriersPort protocol| couriers
     couriers -.->|ActiveOrderCounter protocol| orders
 
@@ -45,7 +45,9 @@ flowchart TB
     couriers -->|SQLAlchemy 2| db
     tracking -->|SQLAlchemy 2| db
 ```
+### ActiveOrderCounter dependency
 
+The `ActiveOrderCounter` interface is declared in the Couriers module and implemented by the Orders repository. It is injected into the Couriers service to check active orders before courier deactivation.
 ## Architecture Rules
 
 1. **One FastAPI application:** `web/`, `orders/`, `couriers/`, `tracking/` and `shared/` run in the same application container. The web UI uses browser `fetch()` calls to REST endpoints rather than importing backend Python modules into JavaScript.
