@@ -9,6 +9,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from couriertrack.orders.models import Order
@@ -17,6 +18,11 @@ from couriertrack.shared.config import ACTIVE_ORDER_STATUSES
 
 # The only columns a status change may touch; version and updated_at are set here.
 UPDATABLE_FIELDS = frozenset({"status", "courier_id", "delivery_attempts"})
+REFERENCE_CONSTRAINT = "uq_orders_reference"  # named in migration 002
+
+
+class DuplicateReference(Exception):
+    """The public reference is already used by another order."""
 
 
 def _to_dto(order: Order) -> OrderDTO:
@@ -46,8 +52,49 @@ class OrdersRepository:
         order = self._session.scalars(stmt).one_or_none()
         return _to_dto(order) if order else None
 
+    def add(
+        self, reference: str, recipient_name: str, pickup_address: str, dropoff_address: str
+    ) -> OrderDTO:
+        """Insert a new CREATED order; raise DuplicateReference if the reference is taken.
+
+        The INSERT runs inside a SAVEPOINT, so a reference clash only undoes this
+        insert and the caller's transaction stays usable for a retry.
+        """
+        order = Order(
+            reference=reference,
+            recipient_name=recipient_name,
+            pickup_address=pickup_address,
+            dropoff_address=dropoff_address,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(order)
+                self._session.flush()
+        except IntegrityError as exc:
+            constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if constraint == REFERENCE_CONSTRAINT:
+                raise DuplicateReference(reference) from exc
+            raise
+        return _to_dto(order)
+
     def get(self, order_id: UUID) -> OrderDTO | None:
         return self._fetch_one(Order.id == order_id)
+
+    def list_orders(
+        self,
+        status: str | None = None,
+        courier_id: UUID | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[OrderDTO]:
+        """Newest first; id breaks ties so pages never overlap."""
+        stmt = select(Order).order_by(Order.created_at.desc(), Order.id)
+        if status is not None:
+            stmt = stmt.where(Order.status == status)
+        if courier_id is not None:
+            stmt = stmt.where(Order.courier_id == courier_id)
+        stmt = stmt.limit(limit).offset(offset).execution_options(populate_existing=True)
+        return [_to_dto(o) for o in self._session.scalars(stmt)]
 
     def get_by_reference(self, reference: str) -> OrderDTO | None:
         return self._fetch_one(Order.reference == reference)
