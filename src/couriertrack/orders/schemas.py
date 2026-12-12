@@ -1,9 +1,15 @@
 """Request and response schemas for the orders API (Prompt 2C)."""
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+# The seven statuses allowed by migration 002's CHECK constraint (used to validate filters).
+OrderStatusName = Literal[
+    "CREATED", "ASSIGNED", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "FAILED", "CANCELLED"
+]
 
 
 class OrderCreate(BaseModel):
