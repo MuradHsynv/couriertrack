@@ -7,6 +7,7 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from couriertrack.couriers.api import router as couriers_router
+from couriertrack.orders.api import router as orders_router
 from couriertrack.shared.config import settings
 from couriertrack.shared.db import engine
 from couriertrack.shared.errors import AppError
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     )
     application.add_middleware(RequestContextMiddleware)
     application.include_router(couriers_router)
+    application.include_router(orders_router)
     application.include_router(public_tracking_router)
 
     @application.exception_handler(AppError)
