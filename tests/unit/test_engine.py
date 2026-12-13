@@ -451,3 +451,33 @@ def test_unexpected_exception_rolls_back_session() -> None:
         engine.change_status(order.id, "DELIVERED", actor="courier-1")
 
     assert session.rollbacks == 1
+
+
+class FakeOrdersWithCounter(FakeOrdersPort):
+    def count_active_orders(self, courier_id: UUID) -> int:
+        return 0
+
+
+def test_init_accepts_short_keyword_aliases_and_defaults_active_counter() -> None:
+    order = _make_order(status="CREATED")
+    courier = _make_courier(is_active=True)
+    session = FakeSession()
+    orders_repo = FakeOrdersWithCounter(order)
+    couriers_repo = FakeCouriersPort(courier)
+    history_repo = FakeHistoryPort()
+
+    engine = StatusEngine(
+        session=session,  # type: ignore[arg-type]
+        orders=orders_repo,
+        couriers=couriers_repo,
+        history=history_repo,
+    )
+    updated = engine.change_status(order.id, "ASSIGNED", actor="dispatcher", courier_id=courier.id)
+
+    assert updated.status == "ASSIGNED"
+    assert updated.courier_id == courier.id
+
+
+def test_init_raises_type_error_when_required_ports_missing() -> None:
+    with pytest.raises(TypeError):
+        StatusEngine(session=FakeSession())  # type: ignore[arg-type]

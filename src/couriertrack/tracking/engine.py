@@ -7,7 +7,7 @@ append-only status history writes.
 Playbook sections 3.3, 6.3, and 9.3 (owner: Royal, R3).
 """
 
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -39,16 +39,38 @@ class StatusEngine:
     def __init__(
         self,
         session: Session,
-        orders_port: OrdersPort,
-        couriers_port: CouriersPort,
-        active_counter: ActiveOrderCounter,
-        history_port: HistoryPort,
+        orders_port: OrdersPort | None = None,
+        couriers_port: CouriersPort | None = None,
+        active_counter: ActiveOrderCounter | None = None,
+        history_port: HistoryPort | None = None,
+        *,
+        orders: OrdersPort | None = None,
+        couriers: CouriersPort | None = None,
+        history: HistoryPort | None = None,
     ) -> None:
+        resolved_orders = orders_port if orders_port is not None else orders
+        resolved_couriers = couriers_port if couriers_port is not None else couriers
+        resolved_history = history_port if history_port is not None else history
+        resolved_counter = (
+            active_counter
+            if active_counter is not None
+            else cast(ActiveOrderCounter | None, resolved_orders)
+        )
+        if (
+            resolved_orders is None
+            or resolved_couriers is None
+            or resolved_history is None
+            or resolved_counter is None
+        ):
+            raise TypeError(
+                "StatusEngine requires orders/orders_port, couriers/couriers_port, "
+                "and history/history_port."
+            )
         self._session = session
-        self._orders_port = orders_port
-        self._couriers_port = couriers_port
-        self._active_counter = active_counter
-        self._history_port = history_port
+        self._orders_port = resolved_orders
+        self._couriers_port = resolved_couriers
+        self._active_counter = resolved_counter
+        self._history_port = resolved_history
 
     def change_status(
         self,
