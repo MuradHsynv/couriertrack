@@ -40,9 +40,10 @@ def wiring(
     history_repo = HistoryRepository(session)
     engine = StatusEngine(
         session=session,
-        orders=orders_repo,
-        couriers=couriers_repo,
-        history=history_repo,
+        orders_port=orders_repo,
+        couriers_port=couriers_repo,
+        active_counter=orders_repo,
+        history_port=history_repo,
     )
     return couriers_repo, orders_repo, history_repo, engine
 
