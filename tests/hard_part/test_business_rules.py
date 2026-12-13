@@ -61,7 +61,7 @@ def _seed_order(
         to_status=OrderStatus.CREATED.value,
         actor="system",
     )
-    session.flush()
+    session.commit()
     return order_id
 
 
@@ -211,6 +211,7 @@ def test_inactive_courier(
     """GS-08 (BR-5): Assignment to an inactive courier is rejected with COURIER_INACTIVE."""
     _, orders_repo, history_repo, engine = wiring
     courier_id = insert_courier(name="Inactive Courier", phone="+994501110005", is_active=False)
+    session.commit()
 
     order_id = _seed_order(session, insert_order, history_repo, "CT-INACT-1")
     with pytest.raises(CourierInactive) as exc_info:
