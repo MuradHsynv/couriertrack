@@ -160,10 +160,12 @@ couriertrack/
 │       ├── orders/
 │       ├── tracking/
 │       ├── shared/
+│       ├── web/
 │       └── main.py
 ├── tests/
 │   ├── unit/
-│   └── integration/
+│   ├── integration/
+│   └── hard_part/
 ├── Dockerfile
 ├── Makefile
 ├── docker-compose.yml
@@ -177,7 +179,7 @@ CourierTrack follows a modular monolith architecture with separated domain modul
 
 The main modules cover courier operations, order management, tracking, and shared infrastructure.
 
-Architecture decisions are documented in `docs/adr/`. C4 system context and container diagrams are being reviewed in PR #17.
+C4 system context and container diagrams are documented in `docs/c4/` (PR #17).
 
 ## Public Tracking
 

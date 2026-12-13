@@ -23,11 +23,13 @@ StatusEngine = tracking_engine_mod.StatusEngine
 
 
 def _build_engine(db_session: Session) -> object:
+    orders_repo = OrdersRepository(db_session)
     return StatusEngine(
         session=db_session,
-        orders=OrdersRepository(db_session),
-        couriers=CouriersRepository(db_session),
-        history=HistoryRepository(db_session),
+        orders_port=orders_repo,
+        couriers_port=CouriersRepository(db_session),
+        active_counter=orders_repo,
+        history_port=HistoryRepository(db_session),
     )
 
 
