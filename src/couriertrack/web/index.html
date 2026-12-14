@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CourierTrack</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #11243c;
+      --muted: #465a6c;
+      --page: #e7f0f4;
+      --paper: #fff;
+      --line: #cbd7e0;
+      --field-line: #8799aa;
+      --accent: #08706a;
+      --accent-hover: #055750;
+      --header-fill: #d5e6e7;
+      --radius: 9px;
+      font-family: system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); color: var(--ink); }
+    header { background: var(--paper); }
+    .header-line, [role="tablist"] {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding-inline: clamp(1rem, 2.4vw, 2rem);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-line { min-height: 74px; justify-content: space-between; padding-block: 0.65rem; }
+    .brand { font-size: clamp(1.5rem, 4vw, 2.4rem); letter-spacing: -0.045em; font-weight: 750; }
+    .actor { display: flex; align-items: center; gap: 0.9rem; }
+    .actor input { width: min(20vw, 18rem); min-width: 9rem; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #176f9c; outline-offset: 3px; }
+    [role="tab"] {
+      padding: 0.95rem 1rem 0.85rem;
+      border: 0;
+      border-bottom: 4px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.08rem;
+      white-space: nowrap;
+    }
+    [role="tab"][aria-selected="true"] { border-color: var(--accent); color: var(--ink); font-weight: 720; }
+    main { width: min(88%, 82rem); margin-inline: auto; padding-block: clamp(1.6rem, 4vw, 3rem); }
+    h1, h2 { margin: 0; letter-spacing: -0.035em; line-height: 1.12; }
+    h1 { font-size: clamp(2rem, 4.3vw, 3.25rem); margin-bottom: clamp(1.15rem, 2.7vw, 2rem); }
+    h2 { font-size: clamp(1.28rem, 2.4vw, 1.9rem); }
+    .panel {
+      padding: clamp(0.9rem, 1.6vw, 1.25rem);
+      margin-block: 0 2rem;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .heading-row, .result-heading { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .form-row { display: grid; gap: 1rem; align-items: end; margin-top: 1.15rem; }
+    .orders-form { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.45fr)) auto; }
+    .couriers-form { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+    .tracking-form { grid-template-columns: minmax(0, 22rem) auto; justify-content: start; }
+    label { font-weight: 650; }
+    .field { display: grid; gap: 0.55rem; }
+    input, select {
+      min-width: 0;
+      min-height: 42px;
+      padding: 0.52rem 0.7rem;
+      border: 1px solid var(--field-line);
+      border-radius: 7px;
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 400;
+    }
+    .button {
+      min-height: 42px;
+      padding: 0.5rem 0.8rem;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: var(--accent);
+      color: white;
+      font-weight: 680;
+    }
+    .button:hover { background: var(--accent-hover); color: white; }
+    .button.secondary { background: var(--paper); color: var(--accent); }
+    .button.secondary:hover { background: #e7f2f0; color: var(--accent-hover); }
+    .button:disabled { cursor: wait; opacity: 0.56; }
+    .table-frame { overflow-x: auto; margin-top: 1.15rem; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 0.74rem 0.9rem; vertical-align: middle; }
+    th { background: var(--header-fill); white-space: nowrap; }
+    tbody tr + tr { border-top: 1px solid var(--line); }
+    .order-reference, .courier-id { font-family: ui-monospace, monospace; font-size: 0.91em; }
+    .courier-id { display: block; color: var(--muted); overflow-wrap: anywhere; min-width: 10ch; max-width: 22ch; }
+    .status { display: inline-block; padding: 0.26rem 0.52rem; border-radius: 7px; background: #e5ebef; font-weight: 650; white-space: nowrap; }
+    .status[data-tone="active"] { background: #d4ebe8; color: #075852; }
+    .status[data-tone="failed"] { background: #fae6e2; color: #852b22; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; min-width: 240px; }
+    .actions select { max-width: 100%; }
+    .actions .button { min-height: 38px; font-size: 0.86rem; }
+    .other-actions { flex-basis: 100%; }
+    .other-actions summary { width: fit-content; padding: 0.35rem 0; color: var(--accent); cursor: pointer; font-size: 0.86rem; font-weight: 650; }
+    .other-actions .actions { margin-top: 0.2rem; }
+    .empty { text-align: center; padding: 1.25rem; color: var(--muted); }
+    #error, #status-message { overflow-wrap: anywhere; margin: 0 0 1rem; }
+    #error { border: 1px solid #b7493d; border-radius: var(--radius); padding: 0.8rem 1rem; background: #fff1ee; color: #862a20; }
+    #status-message { color: #075852; font-weight: 650; }
+    .timeline { list-style: none; padding: 0; margin: 1rem 0 0; }
+    .timeline li { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+    .timeline time { display: block; margin-top: 0.22rem; color: var(--muted); font-size: 0.91rem; }
+    @media (max-width: 830px) {
+      .orders-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .orders-form button { justify-self: start; }
+    }
+    @media (max-width: 540px) {
+      .header-line { align-items: flex-start; flex-direction: column; gap: 0.55rem; }
+      .actor input { width: min(55vw, 16rem); }
+      [role="tablist"] { gap: 0; padding-inline: 0.35rem; }
+      [role="tab"] { padding-inline: 0.6rem; font-size: 0.92rem; }
+      main { width: auto; margin-inline: 0.85rem; }
+      .form-row { grid-template-columns: minmax(0, 1fr); }
+      .form-row button { justify-self: start; }
+      .panel { margin-bottom: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-line">
+      <span class="brand">CourierTrack</span>
+      <label class="actor">X-Actor <input id="actor" value="dispatcher-ui" autocomplete="off"></label>
+    </div>
+    <div role="tablist" aria-label="CourierTrack views">
+      <button type="button" id="couriers-tab" role="tab" aria-controls="couriers" aria-selected="false" tabindex="-1">Couriers</button>
+      <button type="button" id="orders-tab" role="tab" aria-controls="orders" aria-selected="true">Orders</button>
+      <button type="button" id="tracking-tab" role="tab" aria-controls="tracking" aria-selected="false" tabindex="-1">Public tracking</button>
+    </div>
+  </header>
+  <main>
+    <p id="error" role="alert" hidden></p>
+    <p id="status-message" role="status" hidden></p>
+
+    <section id="orders" role="tabpanel" aria-labelledby="orders-tab">
+      <h1>Orders</h1>
+      <div class="panel">
+        <h2>Create order</h2>
+        <form id="order-form" class="form-row orders-form">
+          <label class="field">Recipient name <input name="recipient_name" required maxlength="300"></label>
+          <label class="field">Pickup address <input name="pickup_address" required maxlength="300"></label>
+          <label class="field">Drop-off address <input name="dropoff_address" required maxlength="300"></label>
+          <button class="button" type="submit">Create order</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="heading-row">
+          <h2 id="orders-list-heading">Order list</h2>
+          <button id="refresh-orders" class="button secondary" type="button">Refresh orders</button>
+        </div>
+        <div class="table-frame" role="region" aria-labelledby="orders-list-heading" tabindex="0">
+          <table aria-labelledby="orders-list-heading">
+            <thead>
+              <tr>
+                <th scope="col">Reference</th><th scope="col">Status</th><th scope="col">Courier</th>
+                <th scope="col">Attempts</th><th scope="col">Version</th><th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="order-rows"><tr><td class="empty" colspan="6">Loading orders…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="couriers" role="tabpanel" aria-labelledby="couriers-tab" hidden>
+      <h1>Couriers</h1>
+      <div class="panel">
+        <h2>Create courier</h2>
+        <form id="courier-form" class="form-row couriers-form">
+          <label class="field">Name <input name="name" required maxlength="120"></label>
+          <label class="field">Phone <input name="phone" type="tel" required minlength="3" maxlength="40"></label>
+          <button class="button" type="submit">Create courier</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="heading-row">
+          <h2 id="couriers-list-heading">Courier list</h2>
+          <button id="refresh-couriers" class="button secondary" type="button">Refresh couriers</button>
+        </div>
+        <div class="table-frame" role="region" aria-labelledby="couriers-list-heading" tabindex="0">
+          <table aria-labelledby="couriers-list-heading">
+            <thead>
+              <tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
+            </thead>
+            <tbody id="courier-rows"><tr><td class="empty" colspan="4">Loading couriers…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tracking" role="tabpanel" aria-labelledby="tracking-tab" hidden>
+      <h1>Public tracking</h1>
+      <div class="panel">
+        <h2>Track a parcel</h2>
+        <form id="tracking-form" class="form-row tracking-form">
+          <label class="field">Tracking reference <input name="reference" placeholder="CT-XXXXXX" required autocomplete="off"></label>
+          <button class="button" type="submit">Track parcel</button>
+        </form>
+      </div>
+      <div id="tracking-result" class="panel" hidden>
+        <div class="result-heading"><h2 id="tracking-reference"></h2><span id="tracking-status" class="status"></span></div>
+        <ol id="tracking-events" class="timeline" aria-label="Tracking timeline"></ol>
+      </div>
+    </section>
+  </main>
+  <script>
+    "use strict";
+
+    const byId = (id) => document.getElementById(id);
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const errorBanner = byId("error");
+    const statusMessage = byId("status-message");
+    const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+    const statusLabels = {
+      CREATED: "Created", ASSIGNED: "Assigned", PICKED_UP: "Picked up",
+      IN_TRANSIT: "In transit", DELIVERED: "Delivered", FAILED: "Failed", CANCELLED: "Cancelled",
+    };
+    const statusActions = [
+      ["PICKED_UP", "Mark picked up"], ["IN_TRANSIT", "Mark in transit"], ["DELIVERED", "Mark delivered"],
+      ["FAILED", "Record failure"], ["CANCELLED", "Cancel order"], ["CREATED", "Unassign"],
+    ];
+    const quickActions = {
+      ASSIGNED: ["PICKED_UP"], PICKED_UP: ["IN_TRANSIT"],
+      IN_TRANSIT: ["DELIVERED", "FAILED"], FAILED: ["IN_TRANSIT", "CANCELLED"],
+    };
+
+    let activeCouriers = [];
+    let couriers = [];
+    let orders = [];
+    let busy = false;
+
+    function element(tag, value, className) {
+      const node = document.createElement(tag);
+      if (value !== undefined && value !== null) node.textContent = String(value);
+      if (className) node.className = className;
+      return node;
+    }
+
+    function setStatus(node, status) {
+      node.textContent = statusLabels[status] ?? status;
+      node.dataset.tone = status === "FAILED" ? "failed" :
+        ["ASSIGNED", "PICKED_UP", "IN_TRANSIT", "DELIVERED"].includes(status) ? "active" : "neutral";
+    }
+
+    function button(label, handler, kind = "secondary") {
+      const action = element("button", label, "button " + kind);
+      action.type = "button";
+      action.addEventListener("click", () => run(handler, action));
+      return action;
+    }
+
+    function setMessage(node, text = "") {
+      node.textContent = text;
+      node.hidden = text === "";
+    }
+
+    async function request(path, method = "GET", payload) {
+      const headers = { Accept: "application/json" };
+      const actor = byId("actor").value.trim();
+      if (actor) headers["X-Actor"] = actor;
+      if (payload !== undefined) headers["Content-Type"] = "application/json";
+      const response = await fetch(path, {
+        method, headers, body: payload === undefined ? undefined : JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const problem = data?.error;
+        const message = problem?.message ?? ("Request failed with HTTP " + response.status + ".");
+        throw new Error(problem?.code ? problem.code + " — " + message : message);
+      }
+      if (data === null) throw new Error("The server returned an invalid response.");
+      return data;
+    }
+
+    async function run(task, control) {
+      if (busy) return;
+      busy = true;
+      if (control) control.disabled = true;
+      setMessage(errorBanner);
+      setMessage(statusMessage);
+      try {
+        await task();
+      } catch (error) {
+        setMessage(errorBanner, error.message || "The request failed.");
+      } finally {
+        busy = false;
+        if (control) control.disabled = false;
+      }
+    }
+
+    function showTableMessage(tbody, headingCount, message) {
+      const row = element("tr");
+      const cell = element("td", message, "empty");
+      cell.colSpan = headingCount;
+      row.append(cell);
+      tbody.replaceChildren(row);
+    }
+
+    function replaceRows(tbody, records, rowForRecord, headingCount, emptyMessage) {
+      if (records.length) tbody.replaceChildren(...records.map(rowForRecord));
+      else showTableMessage(tbody, headingCount, emptyMessage);
+    }
+
+    function patchRecord(records, record) {
+      const index = records.findIndex((existing) => existing.id === record.id);
+      if (index < 0) records.unshift(record);
+      else records[index] = record;
+    }
+
+    function renderCouriers() {
+      replaceRows(byId("courier-rows"), couriers, (courier) => {
+        const row = element("tr");
+        const indicator = element("span", courier.is_active ? "Active" : "Inactive", "status");
+        if (courier.is_active) indicator.dataset.tone = "active";
+        const status = element("td");
+        status.append(indicator);
+        const actions = element("td");
+        actions.append(button(courier.is_active ? "Deactivate" : "Activate", async () => {
+          const updated = await request("/couriers/" + encodeURIComponent(courier.id), "PATCH", {
+            is_active: !courier.is_active,
+          });
+          patchRecord(couriers, updated);
+          renderCouriers();
+          setMessage(statusMessage, "Courier updated.");
+          byId("refresh-couriers").focus();
+        }));
+        row.append(element("td", courier.name), element("td", courier.phone), status, actions);
+        return row;
+      }, 4, "No couriers yet.");
+    }
+
+    function orderActions(order) {
+      const cell = element("td");
+      const controls = element("div", undefined, "actions");
+      if (order.status === "CREATED") {
+        const courierSelect = element("select");
+        courierSelect.setAttribute("aria-label", "Courier for " + order.reference);
+        const placeholder = element("option", activeCouriers.length ? "Select courier" : "No active couriers");
+        placeholder.value = "";
+        courierSelect.append(placeholder);
+        for (const courier of activeCouriers) {
+          const option = element("option", courier.name);
+          option.value = courier.id;
+          courierSelect.append(option);
+        }
+        const assign = button("Assign", async () => {
+          if (!courierSelect.value) {
+            courierSelect.focus();
+            throw new Error("Select a courier before assigning this order.");
+          }
+          await updateOrder(order, "assign", {
+            courier_id: courierSelect.value, expected_version: order.version,
+          });
+        }, "primary");
+        controls.append(courierSelect, assign);
+      }
+      const quick = quickActions[order.status] ?? [];
+      const otherActions = element("details", undefined, "other-actions");
+      const otherControls = element("div", undefined, "actions");
+      otherActions.append(element("summary", "Other transitions"), otherControls);
+      // Quick actions are shortcuts. The engine validates every transition.
+      for (const [status, label] of statusActions) {
+        const destination = quick.includes(status) ? controls : otherControls;
+        destination.append(button(label, () => updateOrder(order, "status", {
+          to_status: status, expected_version: order.version,
+        }), status === "DELIVERED" ? "primary" : "secondary"));
+      }
+      controls.append(otherActions);
+      cell.append(controls);
+      return cell;
+    }
+
+    function renderOrders() {
+      replaceRows(byId("order-rows"), orders, (order) => {
+        const row = element("tr");
+        const statusCell = element("td");
+        const status = element("span", undefined, "status");
+        setStatus(status, order.status);
+        statusCell.append(status);
+        const courier = element("td");
+        const assignedCourier = activeCouriers.find((entry) => entry.id === order.courier_id);
+        if (assignedCourier) courier.append(element("span", assignedCourier.name));
+        courier.append(element("span", order.courier_id ?? "—", "courier-id"));
+        row.append(element("td", order.reference, "order-reference"), statusCell, courier,
+          element("td", order.delivery_attempts), element("td", order.version), orderActions(order));
+        return row;
+      }, 6, "No orders yet.");
+    }
+
+    async function updateOrder(order, action, payload) {
+      const updated = await request("/orders/" + encodeURIComponent(order.id) + "/" + action, "POST", payload);
+      patchRecord(orders, updated);
+      renderOrders();
+      setMessage(statusMessage, "Order " + updated.reference + " updated.");
+      byId("refresh-orders").focus();
+    }
+
+    async function loadCouriers() {
+      try {
+        couriers = await request("/couriers");
+        renderCouriers();
+      } catch (error) {
+        if (!couriers.length) showTableMessage(byId("courier-rows"), 4, "Couriers could not be loaded.");
+        throw error;
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        [orders, activeCouriers] = await Promise.all([
+          request("/orders"), request("/couriers?is_active=true"),
+        ]);
+        renderOrders();
+      } catch (error) {
+        if (!orders.length) showTableMessage(byId("order-rows"), 6, "Orders could not be loaded.");
+        throw error;
+      }
+    }
+
+    function bindCreateForm(id, path, addRecord, successMessage) {
+      const form = byId(id);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const payload = Object.fromEntries(new FormData(form));
+        run(async () => {
+          const created = await request(path, "POST", payload);
+          addRecord(created);
+          form.reset();
+          setMessage(statusMessage, successMessage);
+          form.querySelector("input").focus();
+        }, event.submitter);
+      });
+    }
+
+    bindCreateForm("courier-form", "/couriers", (courier) => {
+      patchRecord(couriers, courier);
+      renderCouriers();
+    }, "Courier created.");
+
+    bindCreateForm("order-form", "/orders", (order) => {
+      patchRecord(orders, order);
+      renderOrders();
+    }, "Order created.");
+
+    function renderTracking(result) {
+      byId("tracking-reference").textContent = result.reference;
+      setStatus(byId("tracking-status"), result.status);
+      const events = result.events.map((event) => {
+        const item = element("li");
+        const destination = statusLabels[event.to_status] ?? event.to_status;
+        const origin = statusLabels[event.from_status] ?? event.from_status;
+        item.append(element("strong", origin ? origin + " → " + destination : destination));
+        const at = new Date(event.at);
+        const time = element("time", Number.isNaN(at.getTime()) ? event.at : dateFormatter.format(at));
+        time.dateTime = event.at;
+        item.append(time);
+        return item;
+      });
+      byId("tracking-events").replaceChildren(...events);
+      byId("tracking-result").hidden = false;
+      setMessage(statusMessage, "Tracking information loaded.");
+    }
+
+    byId("tracking-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const reference = String(new FormData(event.currentTarget).get("reference")).trim();
+      run(async () => {
+        byId("tracking-result").hidden = true;
+        if (!reference) throw new Error("Enter a tracking reference.");
+        renderTracking(await request("/track/" + encodeURIComponent(reference)));
+      }, event.submitter);
+    });
+
+    byId("refresh-couriers").addEventListener("click", (event) => run(loadCouriers, event.currentTarget));
+    byId("refresh-orders").addEventListener("click", (event) => run(loadOrders, event.currentTarget));
+
+    function selectTab(tab) {
+      if (busy || tab.getAttribute("aria-selected") === "true") return;
+      for (const candidate of tabs) {
+        const selected = candidate === tab;
+        candidate.setAttribute("aria-selected", String(selected));
+        candidate.tabIndex = selected ? 0 : -1;
+        byId(candidate.getAttribute("aria-controls")).hidden = !selected;
+      }
+      tab.focus();
+      setMessage(errorBanner);
+      setMessage(statusMessage);
+      if (tab.id === "couriers-tab") run(loadCouriers);
+      if (tab.id === "orders-tab") run(loadOrders);
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => selectTab(tab));
+      tab.addEventListener("keydown", (event) => {
+        const index = tabs.indexOf(tab);
+        const next = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        selectTab(tabs[next]);
+      });
+    }
+
+    run(loadOrders);
+  </script>
+</body>
+</html>
