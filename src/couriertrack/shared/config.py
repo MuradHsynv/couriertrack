@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ACTIVE_ORDER_STATUSES: frozenset[str] = frozenset({"ASSIGNED", "PICKED_UP", "IN_TRANSIT", "FAILED"})
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
     MAX_ACTIVE_ORDERS: int = 5
     MAX_ATTEMPTS: int = 3
     REQUIRE_AUTH: bool = False
+    LOCATION_RETENTION_SECONDS: int = Field(default=900, ge=120, le=86400)
 
     @property
     def secure_cookie(self) -> bool:

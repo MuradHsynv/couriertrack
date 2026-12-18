@@ -7,6 +7,7 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from couriertrack.couriers.api import router as couriers_router
+from couriertrack.couriers.shifts import router as shifts_router
 from couriertrack.orders.api import router as orders_router
 from couriertrack.orders.deliveries import router as deliveries_router
 from couriertrack.orders.stops import router as stops_router
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     )
     application.add_middleware(RequestContextMiddleware)
     application.include_router(auth_router)
+    application.include_router(shifts_router)
     application.include_router(deliveries_router)
     protected = [Depends(require_dispatcher)]
     application.include_router(couriers_router, dependencies=protected)
