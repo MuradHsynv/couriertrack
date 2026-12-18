@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from couriertrack.orders.ports import OrdersPort
 from couriertrack.shared.dependencies import get_history_port, get_orders_port
-from couriertrack.shared.errors import OrderNotFound
+from couriertrack.shared.errors import AppError
 from couriertrack.tracking.ports import HistoryPort
 
 router = APIRouter(tags=["public-tracking"])
@@ -32,7 +32,7 @@ def track_order_public(
     reference = reference.strip()
     order = orders_port.get_by_reference(reference)
     if order is None:
-        raise OrderNotFound(reference)
+        raise AppError("ORDER_NOT_FOUND", "No parcel found for this tracking code.", 404)
 
     return PublicTrackingOut(
         reference=order.reference,
