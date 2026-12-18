@@ -11,6 +11,7 @@ x-backend: &backend
   environment:
     APP_ENV: production
     REQUIRE_AUTH: "true"
+    LOCATION_RETENTION_SECONDS: ${LOCATION_RETENTION_SECONDS:-900}
   secrets: [app_password]
   volumes:
     - ./deploy/stage.py:/opt/stage.py:ro
@@ -56,6 +57,21 @@ services:
       interval: 10s
       timeout: 7s
       retries: 8
+
+  cleanup:
+    <<: *backend
+    command: ["cleanup"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "/opt/stage.py", "cleanup-check"]
+      interval: 30s
+      start_interval: 3s
+      start_period: 15s
+      timeout: 5s
+      retries: 2
 
   frontend:
     build:
