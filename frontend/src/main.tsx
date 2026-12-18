@@ -15,6 +15,7 @@ import {
   Menu,
   MapPin,
   ClipboardList,
+  Bell,
   UserRound,
   ChevronLeft,
   RefreshCw,
@@ -32,13 +33,21 @@ const Couriers = lazy(() => import("./Couriers"));
 const Tracking = lazy(() => import("./Tracking"));
 const DispatchMap = lazy(() => import("./DispatchMap"));
 const CourierMobile = lazy(() => import("./CourierMobile"));
-const pages = [
+const Inbox = lazy(() => import("./Inbox"));
+const commonPages = [
   ["/orders", "Orders", ClipboardList, Orders],
   ["/couriers", "Couriers", UserRound, Couriers],
   ["/map", "Dispatch map", MapPin, DispatchMap],
   ["/track", "Track parcel", Package, Tracking],
 ] as const;
 function Workspace({ user }: { user: Profile | null }) {
+  const pages =
+    user && user.role !== "courier"
+      ? [
+          ...commonPages,
+          ["/notifications", "Notifications", Bell, Inbox] as const,
+        ]
+      : commonPages;
   const [closed, setClosed] = useState(false);
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(
