@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Package, Navigation } from "lucide-react";
+import { ChevronsRight, Navigation } from "lucide-react";
 import { api, refresh, steps, dateText, type Order, type Status } from "./api";
 import { Logout, type Profile } from "./Session";
 import { Badge, Dialog, Empty, Failure } from "./ui";
@@ -62,7 +62,7 @@ export default function CourierMobile({ user }: { user: Profile }) {
     <div className="app driver">
       <div className="publicNav">
         <div className="brand">
-          <Package />
+          <ChevronsRight />
           CourierTrack
         </div>
         <Logout user={user} />

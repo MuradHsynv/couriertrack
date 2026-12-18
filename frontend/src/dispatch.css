@@ -1,0 +1,497 @@
+/* Public surfaces and dispatch tools share type, rules and action colours. */
+:root {
+  font-family: "IBM Plex Sans Variable", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.app:not(.dark) {
+  --paper: #fcfcfa;
+  --rail: #f2f2ef;
+  --ink: #15171b;
+  --muted: #565c65;
+  --border: #d5d7d8;
+  --blue: #b7370a;
+  --active: #ffebe0;
+  --hover: #f1f2ef;
+}
+.app.dark {
+  --blue: #ff996c;
+  --active: #4d2d22;
+  --paper: #14171a;
+  --rail: #1a1e23;
+  --border: #373e45;
+}
+.app {
+  --shadow: 0 16px 58px #05090f2b;
+}
+.app :is(button, input, select, .search, .panel, .mapCanvas, dialog) {
+  border-radius: 5px;
+}
+.app .primary,
+.app .pager button[aria-current],
+.app .theme[aria-checked="true"] i {
+  background: #cf3907;
+  border-color: #cf3907;
+  color: white;
+}
+.app .primary:hover:not(:disabled) {
+  background: #a92b04;
+}
+.app :focus-visible {
+  outline: 3px solid #4284ed;
+  outline-offset: 2px;
+}
+.app .brand > svg {
+  stroke-width: 3.3;
+  color: #fb501c;
+}
+.app aside {
+  padding: 0 0 16px;
+  background: #0d121a;
+  color: #edf0f5;
+  border: 0;
+  overflow-y: auto;
+}
+aside .brand {
+  padding: 0 15px;
+  min-height: 78px;
+  letter-spacing: -0.7px;
+}
+aside .brand button,
+aside .operator button {
+  background: none;
+  color: #c3c8d0;
+  border: none;
+}
+aside nav {
+  margin-top: 5px;
+  gap: 1px;
+}
+aside nav a,
+aside .theme {
+  border-radius: 0;
+  color: #d5d9df;
+  padding: 0 21px;
+  gap: 15px;
+  min-height: 47px;
+  font-size: 15px;
+  font-weight: 450;
+}
+aside nav a.active {
+  color: white;
+  background: #2a3039;
+  box-shadow: inset 4px 0 #ff531c;
+  font-weight: 600;
+}
+aside nav a.active svg {
+  color: white;
+}
+.app aside :is(a, button):hover {
+  background: #232932;
+  color: white;
+}
+aside .theme {
+  margin: 0 12px;
+  padding: 0 9px;
+  border: 0;
+}
+aside nav {
+  margin-bottom: auto;
+  padding-bottom: 28px;
+}
+.operator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-block: 1px solid #303642;
+  margin: 14px 16px 8px;
+  padding: 17px 3px;
+  font-weight: 600;
+}
+.operator span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.operator small {
+  color: #b0b7c0;
+  display: block;
+  text-transform: capitalize;
+  font-weight: 400;
+}
+.operator button {
+  margin-left: auto;
+}
+.mobileLogout {
+  display: none;
+}
+.baku {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--ink);
+}
+.baku b,
+.orderGrid td:first-child .link,
+.tracking article h2,
+.stopCard h2 {
+  font:
+    500 14px "IBM Plex Mono",
+    monospace;
+  letter-spacing: -0.025em;
+}
+.toolbar {
+  height: 54px;
+  gap: 10px;
+  padding: 0 24px 0 16px;
+}
+.toolbar .icon {
+  background: none;
+  border-color: transparent;
+  margin-left: 0;
+}
+.toolbar .icon:hover {
+  border-color: var(--border);
+}
+.content {
+  padding: 26px clamp(20px, 2.25vw, 38px) 48px;
+}
+.title {
+  margin-bottom: 18px;
+}
+.title p:empty {
+  display: none;
+}
+h1 {
+  font-weight: 600;
+  font-size: clamp(30px, 3vw, 39px);
+  letter-spacing: -0.048em;
+}
+.app .panel {
+  box-shadow: none;
+}
+.app .orderGrid {
+  padding: 0;
+  border: 0;
+}
+.statusTabs {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 28px);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.app .statusTabs button {
+  flex: none;
+  border-radius: 0;
+  white-space: nowrap;
+  background: transparent;
+  padding: 12px 2px;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  border: 0;
+  border-radius: 0;
+  font-weight: 500;
+}
+.app .statusTabs button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--ink);
+  color: var(--ink);
+  font-weight: 650;
+}
+.statusTabs button:focus-visible {
+  outline-offset: -3px;
+}
+.orderGrid .search {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+}
+.orderGrid .filters {
+  gap: 10px;
+  padding: 18px 0 12px;
+}
+.orderGrid .filters.advanced {
+  padding-top: 0;
+}
+.densityMenu {
+  min-width: 175px;
+  z-index: 80;
+  padding: 4px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  border-radius: 6px;
+}
+.densityMenu [role="menuitemradio"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  cursor: pointer;
+}
+.densityMenu [data-highlighted] {
+  background: var(--rail);
+  outline: 0;
+}
+.app th {
+  font-size: 13px;
+  color: var(--ink);
+  border-color: var(--muted);
+  font-weight: 600;
+  height: 39px;
+}
+.app td {
+  font-size: 14px;
+}
+.app .badge {
+  background: transparent;
+  padding: 3px 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+.badge i {
+  background: #8a919c;
+}
+.badge.DELIVERED i {
+  background: #139346;
+}
+.badge.ASSIGNED i {
+  background: #df8508;
+}
+.badge.PICKED_UP i {
+  background: #8b66cd;
+}
+.badge.IN_TRANSIT i {
+  background: #1576d8;
+}
+.badge.FAILED i {
+  background: #d63930;
+}
+.badge.CANCELLED i {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.app td:first-child .link {
+  color: var(--ink);
+}
+.app td:first-child .link:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.app .mapCanvas {
+  border-radius: 4px;
+}
+.app .dispatch {
+  gap: 12px;
+}
+.app dialog {
+  border: 0;
+  border-top: 4px solid #e8440b;
+  padding: 26px;
+}
+.app .timeline li:before {
+  background: var(--ink);
+}
+.app .timeline li:last-child:before {
+  background: #ed4713;
+}
+.app.signIn {
+  background: #f6f6f2;
+  align-content: center;
+  min-height: 100dvh;
+  border-top: 5px solid #e7440c;
+}
+.app.signIn .panel {
+  border: 0;
+  background: transparent;
+  padding: 18px 10px;
+  width: min(396px, 100%);
+  text-align: left;
+}
+.app.signIn .brand {
+  border-bottom: 1px solid #bfc3c7;
+  padding-bottom: 24px;
+  margin-bottom: 36px;
+  font-size: 22px;
+}
+.app.signIn h1 {
+  font-size: 36px;
+}
+.signIn form input {
+  background: white;
+  min-height: 46px;
+}
+.secretField {
+  position: relative;
+}
+.secretField input {
+  width: 100%;
+  margin-top: 5px;
+  padding-right: 48px;
+}
+.secretField button {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  border: 0;
+  background: transparent;
+}
+.app.publicPortal .publicNav,
+.app.driver .publicNav {
+  background: #0d121a;
+  color: white;
+  max-width: none;
+  padding: 0 max(18px, calc(50vw - 340px));
+}
+.app .publicNav a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.app .publicNav .brand {
+  height: 65px;
+}
+.app .publicNav button {
+  color: white;
+  background: transparent;
+  border: 0;
+}
+.app.publicPortal .tracking {
+  margin-top: clamp(36px, 9vh, 112px);
+}
+.app .tracking article {
+  border: 0;
+  border-top: 2px solid var(--ink);
+  padding-inline: 0;
+}
+.app .tracking article h2 {
+  font-size: 21px;
+}
+.app .tracking .inlineForm input {
+  font:
+    500 16px "IBM Plex Mono",
+    monospace;
+}
+.app.driver .stopCard {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  padding-inline: 0;
+}
+@media (min-width: 701px) {
+  .orderGrid.Compact td {
+    height: 42px;
+    padding-block: 3px;
+  }
+  .orderGrid.Compact td:first-child button {
+    font-size: 13px;
+  }
+  .app .filters input,
+  .app .filters select {
+    font-size: 14px;
+  }
+}
+@media (min-width: 801px) {
+  .app:not(.collapsed) {
+    --width: 218px;
+  }
+  .collapsed .operator > svg {
+    display: none;
+  }
+  .collapsed .operator {
+    justify-content: center;
+  }
+  .collapsed .operator button {
+    margin: 0;
+  }
+}
+@media (max-width: 980px) {
+  .orderGrid .search {
+    flex-basis: 100%;
+  }
+  .orderGrid .filters select {
+    flex: 1;
+  }
+}
+@media (max-width: 800px) {
+  .mobileLogout {
+    display: block;
+  }
+  .operator button {
+    display: none;
+  }
+  .toolbar {
+    padding-inline: 8px;
+  }
+  .content {
+    padding: 22px 16px 45px;
+  }
+  .app .brand {
+    font-size: 19px;
+  }
+  .app .title h1 {
+    font-size: 30px;
+  }
+  .app .title {
+    flex-wrap: wrap;
+  }
+  .app .title p {
+    font-size: 14px;
+  }
+  .app button,
+  .app input,
+  .app select {
+    min-height: 42px;
+  }
+  .app input,
+  .app select {
+    font-size: 16px;
+  }
+  .statusTabs {
+    gap: 17px;
+  }
+  .app .orderGrid .filters:not(.advanced) {
+    grid-template-columns: 1fr 1fr 42px;
+  }
+  .app .density {
+    display: none;
+  }
+  .app .orderGrid tr {
+    gap: 4px;
+  }
+  .app .orderGrid td[data-label] {
+    font-size: 14px;
+  }
+  .app .orderGrid td:first-child button {
+    min-height: 32px;
+  }
+  .app .tracking .inlineForm {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .app dialog {
+    padding: 19px;
+  }
+  .app .publicNav .brand {
+    padding: 0;
+    font-size: 17px;
+    gap: 3px;
+  }
+  .app .publicNav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 400px) {
+  .baku {
+    font-size: 0;
+  }
+  .baku b {
+    font-size: 12px;
+  }
+  .toolbar strong {
+    font-size: 13px;
+  }
+  .app .title .orderActions {
+    flex-wrap: wrap;
+  }
+}

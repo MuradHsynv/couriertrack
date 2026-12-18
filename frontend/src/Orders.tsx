@@ -2,13 +2,12 @@ import { useState, useEffect } from "react";
 import {
   Plus,
   Search,
-  Package,
-  UserRound,
-  Truck,
-  CircleCheck,
+  Rows3,
+  Check,
   ChevronRight,
   SlidersHorizontal,
 } from "lucide-react";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
   clearFilters,
   counts,
@@ -23,13 +22,10 @@ import { NewOrder } from "./Create";
 import { Details } from "./Details";
 import { ExportManifest } from "./ExportManifest";
 
-const tiles = [
-  ["Total orders", "", Package],
-  ["Unassigned", "CREATED", UserRound],
-  ["In transit", "IN_TRANSIT", Truck],
-  ["Delivered", "DELIVERED", CircleCheck],
-] as const;
 export default function Orders() {
+  const [density, setDensity] = useState(
+    () => localStorage.getItem("orderDensity") ?? "Compact",
+  );
   const [filters, setFilters] = useState(clearFilters);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -60,7 +56,7 @@ export default function Orders() {
     <>
       <Title
         name="Orders"
-        description="Manage assignments and delivery progress."
+        description=""
         action={
           <div className="orderActions">
             <ExportManifest
@@ -79,17 +75,20 @@ export default function Orders() {
           </div>
         }
       />
-      <div className="metrics">
-        {tiles.map(([text, status, Icon], i) => (
+      <div className="statusTabs" role="group" aria-label="Filter by status">
+        {[["", "All"], ...Object.entries(labels)].map(([status, text]) => (
           <button
             key={text}
             onClick={() => change({ status })}
             aria-pressed={filters.status === status}
           >
-            <Icon />
+            {text}{" "}
             <span>
-              {text}
-              <b>{totals[i]}</b>
+              (
+              {status
+                ? (data?.status_counts[status as keyof typeof labels] ?? 0)
+                : totals[0]}
+              )
             </span>
           </button>
         ))}
@@ -99,7 +98,7 @@ export default function Orders() {
           {notice}
         </p>
       )}
-      <section className="panel">
+      <section className={"panel orderGrid " + density}>
         <div className="filters">
           <label className="search">
             <Search />
@@ -143,6 +142,29 @@ export default function Orders() {
           >
             <SlidersHorizontal />
           </button>
+          <Menu.Root>
+            <Menu.Trigger className="icon density" aria-label="Row density">
+              <Rows3 />
+            </Menu.Trigger>
+            <Menu.Content className="densityMenu" align="end" sideOffset={6}>
+              <Menu.RadioGroup
+                value={density}
+                onValueChange={(v) => {
+                  localStorage.setItem("orderDensity", v);
+                  setDensity(v);
+                }}
+              >
+                {["Compact", "Comfortable"].map((d) => (
+                  <Menu.RadioItem key={d} value={d}>
+                    {d}
+                    <Menu.ItemIndicator>
+                      <Check size={15} />
+                    </Menu.ItemIndicator>
+                  </Menu.RadioItem>
+                ))}
+              </Menu.RadioGroup>
+            </Menu.Content>
+          </Menu.Root>
         </div>
         {more && (
           <div className="filters advanced">
@@ -187,8 +209,24 @@ export default function Orders() {
           <>
             {data.items.length === 0 ? (
               <Empty>
-                No matching orders.{" "}
-                <button onClick={reset}>Clear filters</button>
+                {filters.q ||
+                filters.status ||
+                filters.courier_id ||
+                filters.start ||
+                filters.end ||
+                page > 1 ? (
+                  <>
+                    No matching orders.{" "}
+                    <button onClick={reset}>Clear filters</button>
+                  </>
+                ) : (
+                  <>
+                    No orders yet.{" "}
+                    <button className="link" onClick={() => setModal("create")}>
+                      Create your first order
+                    </button>
+                  </>
+                )}
               </Empty>
             ) : (
               <table>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Package, LogOut } from "lucide-react";
+import { ChevronsRight, LogOut, Eye, EyeOff } from "lucide-react";
 import { api, ApiError, queryClient } from "./api";
 import { Failure } from "./ui";
 import "./session.css";
@@ -15,13 +15,14 @@ export type Profile = {
 const sessionKey = ["session"];
 
 function Login() {
+  const [show, setShow] = useState(false);
   const [error, setError] = useState<unknown>();
   const [pending, setPending] = useState(false);
   return (
     <div className="app signIn">
       <section className="panel">
         <div className="brand">
-          <Package />
+          <ChevronsRight />
           CourierTrack
         </div>
         <h1>Staff sign in</h1>
@@ -57,16 +58,24 @@ function Login() {
               autoCapitalize="none"
             />
           </label>
-          <label>
-            Password
+          <div className="secretField">
+            <label htmlFor="staffPassword">Password</label>
             <input
+              id="staffPassword"
               required
               maxLength={256}
-              type="password"
+              type={show ? "text" : "password"}
               name="password"
               autoComplete="current-password"
             />
-          </label>
+            <button
+              type="button"
+              aria-label={show ? "Hide password" : "Show password"}
+              onClick={() => setShow(!show)}
+            >
+              {show ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
           <Failure error={error} />
           <button className="primary" disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}

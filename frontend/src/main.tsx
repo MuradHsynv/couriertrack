@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   HashRouter,
@@ -12,6 +12,7 @@ import {
 import { QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import {
   Package,
+  ChevronsRight,
   Menu,
   MapPin,
   ClipboardList,
@@ -27,8 +28,30 @@ import {
 } from "lucide-react";
 import { queryClient } from "./api";
 import { SessionGate, Logout, type Profile } from "./Session";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./style.css";
+import "./dispatch.css";
+
+function Clock() {
+  const [date, setDate] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setDate(new Date()), 10000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <time className="baku">
+      Baku{" "}
+      <b>
+        {date.toLocaleTimeString("en-GB", {
+          timeZone: "Asia/Baku",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+      </b>
+    </time>
+  );
+}
 
 const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));
@@ -97,7 +120,7 @@ function Workspace({ user }: { user: Profile | null }) {
       )}
       <aside>
         <div className="brand">
-          <Package />
+          <ChevronsRight />
           <span>CourierTrack</span>
           <button
             className="icon collapseNav"
@@ -128,6 +151,16 @@ function Workspace({ user }: { user: Profile | null }) {
             </NavLink>
           ))}
         </nav>
+        {user && (
+          <div className="operator">
+            <UserRound size={20} />
+            <span>
+              {user.login}
+              <small>{user.role}</small>
+            </span>
+            <Logout user={user} />
+          </div>
+        )}
         <button
           className="theme"
           role="switch"
@@ -156,9 +189,10 @@ function Workspace({ user }: { user: Profile | null }) {
           >
             <Menu />
           </button>
-          <span>Workspace</span>
+          <span>Dispatch</span>
           <span>/</span>
           <strong>{active?.[1]}</strong>
+          <Clock />
           <button
             aria-label="Refresh data"
             className="icon ml-auto"
@@ -166,7 +200,11 @@ function Workspace({ user }: { user: Profile | null }) {
           >
             <RefreshCw className={busy ? "animate-spin" : ""} />
           </button>
-          {user && <Logout user={user} />}
+          {user && (
+            <div className="mobileLogout">
+              <Logout user={user} />
+            </div>
+          )}
         </div>
         <div className="content">
           <Suspense fallback={<p role="status">Loading workspace…</p>}>
@@ -189,7 +227,7 @@ function App() {
       <div className="app publicPortal">
         <div className="publicNav">
           <div className="brand">
-            <Package />
+            <ChevronsRight />
             CourierTrack
           </div>
           <Link to="/orders">Staff workspace</Link>
