@@ -11,11 +11,13 @@ from sqlalchemy.orm import Session
 from couriertrack.orders.repository import OrdersRepository
 from couriertrack.orders.schemas import OrderCreate, OrderOut, OrderStatusName
 from couriertrack.orders.service import OrderService
+from couriertrack.orders.workspace import router as workspace_router
 from couriertrack.shared.db import get_db
 from couriertrack.shared.dependencies import get_actor, get_history_port
 from couriertrack.tracking.ports import HistoryPort
 
 router = APIRouter(tags=["orders"])
+router.include_router(workspace_router)
 
 
 def get_order_service(
