@@ -33,3 +33,11 @@ This log records actual AI assistance, the files involved, and human verificatio
 - PR #2 contains only the three governance files.
 - Remaining drafts will be submitted in separate pull requests.
 - AI usage records will be updated as verification and testing are completed.
+
+## Production extension
+
+On 2026-12-18 Codex assisted Ayaz with the repository audit and
+[production roadmap](production-roadmap.md). Automated baseline verification
+used isolated PostgreSQL. Human review is pending. Subsequent feature records
+are maintained separately under `docs/progress/` to avoid concurrent edits
+to this shared log.
