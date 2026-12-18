@@ -6,6 +6,7 @@ COPY frontend/ ./
 ARG VITE_TILE_URL
 ARG VITE_TILE_CREDIT
 ARG VITE_MAP_CENTER
+ARG VITE_REPORTS
 RUN npm run check && npm test && npm run build
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf

@@ -15,6 +15,7 @@ import {
   Menu,
   MapPin,
   ClipboardList,
+  ChartColumn,
   Bell,
   UserRound,
   UsersRound,
@@ -36,6 +37,7 @@ const DispatchMap = lazy(() => import("./DispatchMap"));
 const CourierMobile = lazy(() => import("./CourierMobile"));
 const Inbox = lazy(() => import("./Inbox"));
 const Users = lazy(() => import("./Users"));
+const Reports = lazy(() => import("./Reports"));
 const commonPages = [
   ["/orders", "Orders", ClipboardList, Orders],
   ["/couriers", "Couriers", UserRound, Couriers],
@@ -48,6 +50,9 @@ function Workspace({ user }: { user: Profile | null }) {
       ? [
           ...commonPages,
           ["/notifications", "Notifications", Bell, Inbox] as const,
+          ...(import.meta.env.VITE_REPORTS === "true"
+            ? [["/reports", "Reports", ChartColumn, Reports] as const]
+            : []),
         ]
       : commonPages;
   const pages =
