@@ -1,8 +1,10 @@
+name: ${CT_STANDARD_PROJECT:-couriertrack}
+
 x-backend: &backend
-  image: ${COMPOSE_PROJECT_NAME:-couriertrack}-api:local
+  image: ${CT_API_IMAGE:-${COMPOSE_PROJECT_NAME}-api:local}
   build: .
   env_file:
-    - path: .env
+    - path: ${CT_BACKEND_ENV_FILE:-.env}
       required: false
   environment:
     DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://courier:change_me_local_only@db:5432/couriertrack}
@@ -45,6 +47,7 @@ services:
         condition: service_completed_successfully
 
   frontend:
+    image: ${CT_WEB_IMAGE:-${COMPOSE_PROJECT_NAME}-frontend}
     build:
       context: .
       dockerfile: frontend/Dockerfile
@@ -61,3 +64,5 @@ services:
 
 volumes:
   dbdata:
+    name: ${CT_VOLUME_PREFIX:-${COMPOSE_PROJECT_NAME}}_dbdata
+    external: ${CT_EXTERNAL_DATABASES:-false}

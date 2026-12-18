@@ -217,6 +217,22 @@ The [optional services deployment](docs/services.md) runs identity, delivery, lo
 
 The [C4 diagrams](docs/c4/) describe the original architecture. The [services guide](docs/services.md) describes the additional local deployment and its boundaries.
 
+### Docker Desktop names
+
+Docker Desktop groups containers by Compose project. You can set these optional values in the local environment file for each installation. Keep separate files for separate deployments.
+
+| Deployment | Project setting | Example image settings |
+| --- | --- | --- |
+| Standard | `CT_STANDARD_PROJECT=ct-standard` | `CT_API_IMAGE=couriertrack/api:standard`, `CT_WEB_IMAGE=couriertrack/web:local` |
+| Demo | `CT_STANDARD_PROJECT=ct-demo` | `CT_API_IMAGE=couriertrack/api:demo`, `CT_WEB_IMAGE=couriertrack/web:local` |
+| Services | `CT_SERVICES_PROJECT=ct-microservices` | `CT_RUNTIME_IMAGE=couriertrack/runtime:microservices`, `CT_WEB_IMAGE=couriertrack/web:microservices`, `CT_GATEWAY_IMAGE=couriertrack/gateway:microservices`, `CT_MAIL_WORKER_IMAGE=couriertrack/mail-worker:microservices` |
+
+Use `docker compose --env-file .env.demo` for a separate demo with `CT_BACKEND_ENV_FILE=.env.demo` and its own `WEB_PORT`. Configure database connection settings in that file too. Use the same image tag across deployments only for identical builds.
+
+For a fresh installation leave `CT_VOLUME_PREFIX` and `CT_EXTERNAL_DATABASES` unset. To rename an existing project, back up its data, stop the old deployment and verify the volume names first. Set `CT_VOLUME_PREFIX` to the former project name and `CT_EXTERNAL_DATABASES=true` to reuse its PostgreSQL volumes. Compose will require those volumes to exist and will leave them intact on reset. Check `docker compose config --volumes` and the actual volume mounts before starting. Never run two database servers against the same volume. Use a clean environment file for independent test projects.
+
+The optional local Mailpit sink accepts `CT_MAILPIT_DATABASE` for a database path inside the container. Back up messages before recreating it. A path inside the container alone does not survive replacement.
+
 ## Public Tracking
 
 The public tracking endpoint is designed to return limited parcel information without exposing internal order details.
