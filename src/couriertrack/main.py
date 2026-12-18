@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -9,6 +9,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from couriertrack.couriers.api import router as couriers_router
 from couriertrack.orders.api import router as orders_router
 from couriertrack.orders.stops import router as stops_router
+from couriertrack.shared.auth import require_dispatcher
+from couriertrack.shared.auth import router as auth_router
 from couriertrack.shared.config import settings
 from couriertrack.shared.db import engine
 from couriertrack.shared.errors import AppError
@@ -40,11 +42,13 @@ def create_app() -> FastAPI:
         version=settings.APP_VERSION,
     )
     application.add_middleware(RequestContextMiddleware)
-    application.include_router(couriers_router)
-    application.include_router(orders_router)
-    application.include_router(stops_router)
+    application.include_router(auth_router)
+    protected = [Depends(require_dispatcher)]
+    application.include_router(couriers_router, dependencies=protected)
+    application.include_router(orders_router, dependencies=protected)
+    application.include_router(stops_router, dependencies=protected)
     application.include_router(public_tracking_router)
-    application.include_router(tracking_router)
+    application.include_router(tracking_router, dependencies=protected)
     application.include_router(web_router)
 
     @application.exception_handler(AppError)

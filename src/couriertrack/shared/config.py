@@ -18,6 +18,15 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     MAX_ACTIVE_ORDERS: int = 5
     MAX_ATTEMPTS: int = 3
+    REQUIRE_AUTH: bool = False
+
+    @property
+    def secure_cookie(self) -> bool:
+        return self.APP_ENV not in {"development", "test"}
+
+    @property
+    def auth_required(self) -> bool:
+        return self.secure_cookie or self.REQUIRE_AUTH
 
 
 settings = Settings()

@@ -4,6 +4,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
+from couriertrack.shared.config import settings
 from couriertrack.shared.logging import actor_ctx, get_logger, request_id_ctx
 
 logger = get_logger("couriertrack.http")
@@ -12,7 +13,11 @@ logger = get_logger("couriertrack.http")
 class RequestContextMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         req_id = (request.headers.get("X-Request-ID") or "").strip() or str(uuid4())
-        actor = (request.headers.get("X-Actor") or "").strip() or "system"
+        actor = (
+            "anonymous"
+            if settings.auth_required
+            else ((request.headers.get("X-Actor") or "").strip() or "system")
+        )
 
         req_token = request_id_ctx.set(req_id)
         actor_token = actor_ctx.set(actor)
@@ -21,6 +26,9 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         try:
             response = await call_next(request)
+            actor_ctx.set(request.state.actor)
+            if settings.auth_required or request.url.path.startswith("/auth/"):
+                response.headers["Cache-Control"] = "private, no-store"
             response.headers["X-Request-ID"] = req_id
             logger.info(
                 "http_request",
