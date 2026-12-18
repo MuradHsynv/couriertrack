@@ -37,7 +37,7 @@
   background: #a92b04;
 }
 .app :focus-visible {
-  outline: 3px solid #4284ed;
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 .app .brand > svg {
@@ -53,7 +53,9 @@
 }
 aside .brand {
   padding: 0 15px;
-  min-height: 78px;
+  min-height: 54px;
+  height: 54px;
+  border-bottom: 1px solid #303642;
   letter-spacing: -0.7px;
 }
 aside .brand button,
@@ -124,12 +126,6 @@ aside nav {
 .mobileLogout {
   display: none;
 }
-.baku {
-  margin-left: auto;
-  font-size: 14px;
-  color: var(--ink);
-}
-.baku b,
 .orderGrid td:first-child .link,
 .tracking article h2,
 .stopCard h2 {
@@ -441,6 +437,9 @@ h1 {
   .app:not(.collapsed) {
     --width: 218px;
   }
+  .app.collapsed {
+    --width: 75px;
+  }
   .collapsed .operator > svg {
     display: none;
   }
@@ -461,6 +460,7 @@ h1 {
 }
 @media (max-width: 800px) {
   .mobileLogout {
+    margin-left: auto;
     display: block;
   }
   .operator button {
@@ -528,12 +528,6 @@ h1 {
   }
 }
 @media (max-width: 400px) {
-  .baku {
-    font-size: 0;
-  }
-  .baku b {
-    font-size: 12px;
-  }
   .toolbar strong {
     font-size: 13px;
   }

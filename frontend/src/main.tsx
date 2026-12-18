@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   HashRouter,
@@ -9,7 +9,7 @@ import {
   useLocation,
   Link,
 } from "react-router-dom";
-import { QueryClientProvider, useIsFetching } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   Package,
   ChevronsRight,
@@ -20,8 +20,6 @@ import {
   Bell,
   UserRound,
   UsersRound,
-  ChevronLeft,
-  RefreshCw,
   Sun,
   Moon,
   X,
@@ -32,26 +30,6 @@ import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./style.css";
 import "./dispatch.css";
-
-function Clock() {
-  const [date, setDate] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setDate(new Date()), 10000);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <time className="baku">
-      Baku{" "}
-      <b>
-        {date.toLocaleTimeString("en-GB", {
-          timeZone: "Asia/Baku",
-          hour: "2-digit",
-          minute: "2-digit",
-        })}
-      </b>
-    </time>
-  );
-}
 
 const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));
@@ -91,7 +69,6 @@ function Workspace({ user }: { user: Profile | null }) {
     () => localStorage.getItem("theme") === "dark",
   );
   const { pathname } = useLocation();
-  const busy = useIsFetching();
   const active = pages.find(([path]) => path === pathname);
   if (user?.role === "courier")
     return (
@@ -118,17 +95,10 @@ function Workspace({ user }: { user: Profile | null }) {
           onClick={() => setOpen(false)}
         />
       )}
-      <aside>
+      <aside id="navigation">
         <div className="brand">
           <ChevronsRight />
           <span>CourierTrack</span>
-          <button
-            className="icon collapseNav"
-            aria-label="Collapse navigation"
-            onClick={() => setClosed(true)}
-          >
-            <ChevronLeft />
-          </button>
           <button
             className="icon closeNav"
             aria-label="Close navigation"
@@ -181,6 +151,7 @@ function Workspace({ user }: { user: Profile | null }) {
           <button
             className="icon plain"
             aria-label="Toggle navigation"
+            aria-controls="navigation"
             onClick={() =>
               matchMedia("(max-width: 800px)").matches
                 ? setOpen(!open)
@@ -192,14 +163,6 @@ function Workspace({ user }: { user: Profile | null }) {
           <span>Dispatch</span>
           <span>/</span>
           <strong>{active?.[1]}</strong>
-          <Clock />
-          <button
-            aria-label="Refresh data"
-            className="icon ml-auto"
-            onClick={() => void queryClient.refetchQueries({ type: "active" })}
-          >
-            <RefreshCw className={busy ? "animate-spin" : ""} />
-          </button>
           {user && (
             <div className="mobileLogout">
               <Logout user={user} />
