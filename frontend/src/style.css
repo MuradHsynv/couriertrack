@@ -286,6 +286,25 @@ dt {
   margin-top: 6px;
   font-size: 16px;
 }
+.orderActions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.orderActions button {
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .title:has(.orderActions) {
+    flex-wrap: wrap;
+  }
+  .orderActions {
+    width: 100%;
+  }
+  .orderActions > button {
+    flex: 1;
+  }
+}
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
