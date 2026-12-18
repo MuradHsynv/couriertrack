@@ -14,6 +14,17 @@ from couriertrack.shared.db import Base
 from couriertrack.tracking.ports import HistoryEventDTO
 
 
+class NotificationJob(Base):
+    __tablename__ = "notification_jobs"
+    event_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    state: Mapped[str] = mapped_column(default="queued")
+    attempts: Mapped[int] = mapped_column(default=0)
+    lease: Mapped[UUID | None]
+    available_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class StatusHistory(Base):
     __tablename__ = "status_history"
     __mapper_args__ = {"eager_defaults": True}
@@ -63,6 +74,9 @@ class HistoryRepository:
             note=note,
         )
         self._session.add(entry)
+        self._session.flush()
+        # Enqueue in the same transaction. External delivery runs after commit.
+        self._session.add(NotificationJob(event_id=entry.id))
         self._session.flush()
 
     def list_by_order(self, order_id: UUID) -> list[HistoryEventDTO]:

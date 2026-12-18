@@ -19,6 +19,7 @@ from couriertrack.shared.errors import AppError
 from couriertrack.shared.logging import configure_logging, get_logger
 from couriertrack.shared.middleware import RequestContextMiddleware
 from couriertrack.tracking.api import router as tracking_router
+from couriertrack.tracking.notifications import router as notifications_router
 from couriertrack.tracking.public_api import router as public_tracking_router
 from couriertrack.web.router import web_router
 
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
     application.include_router(auth_router)
     application.include_router(shifts_router)
+    application.include_router(notifications_router)
     application.include_router(deliveries_router)
     protected = [Depends(require_dispatcher)]
     application.include_router(couriers_router, dependencies=protected)
