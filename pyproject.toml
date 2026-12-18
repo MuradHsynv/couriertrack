@@ -46,6 +46,6 @@ ignore = ["B008"]
 "tests/**/*.py" = ["S101", "S105", "S106"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 addopts = "-ra -q"

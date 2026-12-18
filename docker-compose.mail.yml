@@ -1,0 +1,29 @@
+# Explicitly enabled local SMTP sink. No external mail provider.
+services:
+  api:
+    environment:
+      NOTIFICATION_WORKER_TOKEN: ${NOTIFICATION_WORKER_TOKEN:?Set a random worker secret}
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    networks: [mail, default]
+    restart: unless-stopped
+  notifications:
+    build: ./services/notifications
+    environment:
+      NOTIFICATION_WORKER_TOKEN: ${NOTIFICATION_WORKER_TOKEN:?Set a random worker secret}
+    depends_on:
+      api:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    networks: [default, mail]
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+    stop_grace_period: 35s
+networks:
+  mail:
+    internal: true
