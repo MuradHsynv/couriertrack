@@ -21,6 +21,20 @@ import {
 import { Badge, Empty, Failure, Pager, Title } from "./ui";
 import { NewOrder } from "./Create";
 import { Details } from "./Details";
+import { ExportManifest } from "./ExportManifest";
+import { useTranslation } from "./Language";
+import type { TranslationValues } from "./locale";
+import "./orders-enhancements.css";
+
+type Density = "comfortable" | "compact";
+const densityKey = "couriertrack-orders-density";
+function initialDensity(): Density {
+  try {
+    return localStorage.getItem(densityKey) === "compact" ? "compact" : "comfortable";
+  } catch {
+    return "comfortable";
+  }
+}
 
 const tiles = [
   ["Total orders", "", Package],
@@ -29,15 +43,25 @@ const tiles = [
   ["Delivered", "DELIVERED", CircleCheck],
 ] as const;
 export default function Orders() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState(clearFilters);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [more, setMore] = useState(false);
   const [modal, setModal] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ key: string; values: TranslationValues }>();
+  const [density, setDensity] = useState<Density>(initialDensity);
+  const changeDensity = (value: Density) => {
+    setDensity(value);
+    try {
+      localStorage.setItem(densityKey, value);
+    } catch {
+      // The preference still applies for this session when storage is blocked.
+    }
+  };
   const change = (values: Partial<Filters>) => {
     setPage(1);
-    setNotice("");
+    setNotice(undefined);
     setFilters((old) => ({ ...old, ...values }));
   };
   useEffect(() => {
@@ -63,7 +87,7 @@ export default function Orders() {
         action={
           <button className="primary" onClick={() => setModal("create")}>
             <Plus />
-            New order
+            {t("New order")}
           </button>
         }
       />
@@ -76,7 +100,7 @@ export default function Orders() {
           >
             <Icon />
             <span>
-              {text}
+              {t(text)}
               <b>{totals[i]}</b>
             </span>
           </button>
@@ -84,7 +108,9 @@ export default function Orders() {
       </div>
       {notice && (
         <p role="status" className="success">
-          {notice}
+          {notice.key === "{reference} · {status}"
+            ? t(notice.key, { ...notice.values, status: t(labels[notice.values.status as keyof typeof labels] ?? String(notice.values.status)) })
+            : t(notice.key, notice.values)}
         </p>
       )}
       <section className="panel">
@@ -93,30 +119,30 @@ export default function Orders() {
             <Search />
             <input
               type="search"
-              aria-label="Search reference or recipient"
-              placeholder="Search reference or recipient"
+              aria-label={t("Search reference or recipient")}
+              placeholder={t("Search reference or recipient")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
           <select
-            aria-label="Status"
+            aria-label={t("Status")}
             value={filters.status}
             onChange={(e) => change({ status: e.target.value })}
           >
-            <option value="">All statuses</option>
+            <option value="">{t("All statuses")}</option>
             {Object.entries(labels).map(([s, text]) => (
               <option key={s} value={s}>
-                {text}
+                {t(text)}
               </option>
             ))}
           </select>
           <select
-            aria-label="Courier"
+            aria-label={t("Courier")}
             value={filters.courier_id}
             onChange={(e) => change({ courier_id: e.target.value })}
           >
-            <option value="">All couriers</option>
+            <option value="">{t("All couriers")}</option>
             {couriers.data?.map((c) => (
               <option value={c.id} key={c.id}>
                 {c.name}
@@ -125,7 +151,7 @@ export default function Orders() {
           </select>
           <button
             className="icon"
-            aria-label="Date and sorting options"
+            aria-label={t("Date and sorting options")}
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
@@ -135,7 +161,7 @@ export default function Orders() {
         {more && (
           <div className="filters advanced">
             <label>
-              Created from
+              {t("Created from")}
               <input
                 type="date"
                 value={filters.start}
@@ -143,7 +169,7 @@ export default function Orders() {
               />
             </label>
             <label>
-              Through
+              {t("Through")}
               <input
                 type="date"
                 value={filters.end}
@@ -151,35 +177,49 @@ export default function Orders() {
               />
             </label>
             <label>
-              Sort by
+              {t("Sort by")}
               <select
                 value={filters.sort}
                 onChange={(e) => change({ sort: e.target.value })}
               >
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="recipient">Recipient</option>
+                <option value="newest">{t("Newest first")}</option>
+                <option value="oldest">{t("Oldest first")}</option>
+                <option value="recipient">{t("Recipient")}</option>
               </select>
             </label>
-            <button onClick={reset}>Reset filters</button>
+            <button onClick={reset}>{t("Reset filters")}</button>
           </div>
         )}
+        <div className="orders-enhancements">
+          <label>
+            {t("Table density")}
+            <select value={density} onChange={(event) => changeDensity(event.target.value as Density)}>
+              <option value="comfortable">{t("Comfortable")}</option>
+              <option value="compact">{t("Compact")}</option>
+            </select>
+          </label>
+          <ExportManifest
+            data={data}
+            updatedAt={result.dataUpdatedAt}
+            disabled={!data || result.isFetching || result.isError || search.trim() !== filters.q}
+          />
+        </div>
         <Failure error={couriers.error} retry={() => void couriers.refetch()} />
         <Failure error={result.error} retry={() => void result.refetch()} />
         {result.isPending && (
           <div role="status" className="skeleton">
-            Loading orders…
+            {t("Loading orders…")}
           </div>
         )}
         {data && (
           <>
             {data.items.length === 0 ? (
               <Empty>
-                No matching orders.{" "}
-                <button onClick={reset}>Clear filters</button>
+                {t("No matching orders.")}{" "}
+                <button onClick={reset}>{t("Clear filters")}</button>
               </Empty>
             ) : (
-              <table>
+              <table className={`orders-table orders-table--${density}`}>
                 <thead>
                   <tr>
                     {[
@@ -190,7 +230,7 @@ export default function Orders() {
                       "Status",
                       "",
                     ].map((h) => (
-                      <th key={h}>{h}</th>
+                      <th key={h}>{t(h)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -200,11 +240,11 @@ export default function Orders() {
                       <td>
                         <button className="link">{item.reference}</button>
                       </td>
-                      <td data-label="Recipient">{item.recipient_name}</td>
-                      <td data-label="Destination">{item.dropoff_address}</td>
-                      <td data-label="Courier">
+                      <td data-label={t("Recipient")}>{item.recipient_name}</td>
+                      <td data-label={t("Destination")}>{item.dropoff_address}</td>
+                      <td data-label={t("Courier")}>
                         {item.courier_id
-                          ? (names.get(item.courier_id) ?? "Unavailable")
+                          ? (names.get(item.courier_id) ?? t("Unavailable"))
                           : "—"}
                       </td>
                       <td>
@@ -230,9 +270,9 @@ export default function Orders() {
       {modal === "create" ? (
         <NewOrder
           close={close}
-          done={(text) => {
+          done={(key, values) => {
             reset();
-            setNotice(text);
+            setNotice({ key, values });
             close();
           }}
         />
@@ -241,7 +281,7 @@ export default function Orders() {
           <Details
             id={modal}
             close={close}
-            notify={setNotice}
+            notify={(key, values) => setNotice({ key, values })}
           />
         )
       )}

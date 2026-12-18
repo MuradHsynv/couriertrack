@@ -22,30 +22,31 @@ body {
 }
 .app {
   --paper: #fff;
-  --rail: #f2f5fb;
-  --ink: #101829;
-  --muted: #545e73;
-  --border: #dce2ed;
-  --blue: #1446ef;
-  --active: #dce7ff;
-  --hover: #f6f9fe;
-  --shadow: 0 12px 50px #16233820;
-  background: var(--paper);
+  --rail: #f2f2ef;
+  --ink: #15171b;
+  --muted: #565c65;
+  --border: #d5d7d8;
+  --blue: #b7370a;
+  --active: #ffebe0;
+  --hover: #f1f2ef;
+  --shadow: 0 16px 58px #05090f2b;
+  background: #f8f8f6;
   color: var(--ink);
   min-height: 100dvh;
   --width: 240px;
 }
 .dark {
   color-scheme: dark;
-  --paper: #141925;
-  --rail: #0e1420;
+  --paper: #1a1e23;
+  --rail: #20252b;
   --ink: #f6f8ff;
-  --muted: #afb9cd;
-  --border: #323b51;
-  --blue: #90afff;
-  --active: #253658;
-  --hover: #202a3c;
+  --muted: #c0c6ce;
+  --border: #41474f;
+  --blue: #ffad87;
+  --active: #4d2d22;
+  --hover: #292e34;
   --shadow: 0 12px 50px #0006;
+  background: #14171a;
 }
 button,
 input,
@@ -92,18 +93,18 @@ button svg {
   flex-shrink: 0;
 }
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid #3475d1;
   outline-offset: 2px;
 }
 .primary,
 .pager button[aria-current] {
   color: #fff;
-  background: #1045ed;
-  border-color: #1045ed;
+  background: #b7370a;
+  border-color: #b7370a;
 }
 .primary:hover:not(:disabled),
 .pager button[aria-current]:hover:not(:disabled) {
-  background: #0d36bf;
+  background: #922b08;
 }
 .primary {
   min-height: 44px;
@@ -135,14 +136,20 @@ small[role="alert"] {
   font-weight: 650;
 }
 aside {
-  background: var(--rail);
+  background: #0d121a;
+  color: #edf0f5;
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--width);
   display: flex;
   flex-direction: column;
-  padding: 0 14px 20px;
+  padding: 0 0 16px;
+  overflow-y: auto;
   z-index: 1001;
+}
+aside :focus-visible {
+  outline-color: #91baff;
+  outline-offset: -3px;
 }
 .brand,
 .toolbar,
@@ -158,13 +165,11 @@ nav a,
   font-weight: 750;
   letter-spacing: -0.8px;
   gap: 7px;
-  padding-left: 5px;
+  padding-inline: 15px;
 }
-.brand > svg {
+.brand > img {
   width: 33px;
   height: 33px;
-  stroke-width: 1.6;
-  color: var(--blue);
   flex: none;
 }
 .brand button {
@@ -172,17 +177,20 @@ nav a,
   width: 29px;
   min-height: 32px;
   background: transparent;
+  color: #d5d9df;
 }
 nav {
   display: grid;
-  gap: 5px;
-  margin-top: 23px;
+  gap: 1px;
+  margin: 5px 0 auto;
+  padding-bottom: 28px;
 }
 nav a,
 .theme {
-  padding: 13px 14px;
+  padding: 0 21px;
   min-height: 48px;
-  border-radius: 9px;
+  border-radius: 0;
+  color: #d5d9df;
   font-size: 15px;
   font-weight: 500;
 }
@@ -194,16 +202,22 @@ nav svg,
   flex: none;
 }
 nav a.active {
-  background: var(--active);
+  background: #2a3039;
+  box-shadow: inset 4px 0 #ff601f;
+  color: #fff;
   font-weight: 650;
 }
 nav a.active svg {
-  color: var(--blue);
+  color: #ff8a59;
+}
+aside :is(a, button):hover:not(:disabled) {
+  background: #232932;
+  color: #fff;
 }
 .theme {
-  margin-top: auto;
+  margin: 0 12px;
   justify-content: start;
-  padding: 10px;
+  padding: 0 9px;
 }
 .theme i {
   margin-left: auto;
@@ -222,7 +236,7 @@ nav a.active svg {
   background: white;
 }
 .theme[aria-checked="true"] i {
-  background: #2353ee;
+  background: #cf3907;
 }
 .theme[aria-checked="true"] i:after {
   margin-left: auto;
@@ -241,6 +255,7 @@ main {
   border-bottom: 1px solid var(--border);
   font-size: 14px;
   color: var(--muted);
+  background: var(--paper);
 }
 .toolbar strong,
 .toolbar button {
@@ -592,7 +607,7 @@ dl > div {
   min-height: 44px;
 }
 @media (min-width: 801px) {
-  .collapsed {
+  .app.collapsed {
     --width: 75px;
   }
   .collapsed aside span,
@@ -612,8 +627,9 @@ dl > div {
   .brand {
     font-size: 17px;
   }
-  .brand > svg {
+  .brand > img {
     width: 26px;
+    height: 26px;
   }
   .brand button {
     display: none;

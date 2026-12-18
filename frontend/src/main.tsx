@@ -22,8 +22,11 @@ import {
   MapPinned,
 } from "lucide-react";
 import { queryClient } from "./api";
+import { LanguagePicker, LanguageProvider, useTranslation } from "./Language";
+import logo from "./couriertrack.svg";
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./select.css";
 
 const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));
@@ -36,10 +39,11 @@ const pages = [
   ["/track", "Track parcel", Package, Tracking],
 ] as const;
 function Workspace() {
+  const { t } = useTranslation();
   const [closed, setClosed] = useState(false);
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(
-    () => localStorage.getItem("theme") === "dark",
+    () => { try { return localStorage.getItem("theme") === "dark"; } catch { return false; } },
   );
   const { pathname } = useLocation();
   const busy = useIsFetching();
@@ -58,25 +62,27 @@ function Workspace() {
     >
       {open && (
         <button
-          aria-label="Dismiss navigation"
+          aria-label={t("Dismiss navigation")}
           className="scrim"
           onClick={() => setOpen(false)}
         />
       )}
-      <aside>
+      <aside id="workspace-navigation">
         <div className="brand">
-          <Package />
+          <img src={logo} alt="" />
           <span>CourierTrack</span>
           <button
             className="icon collapseNav"
-            aria-label="Collapse navigation"
+            aria-label={t("Collapse navigation")}
+            aria-controls="workspace-navigation"
             onClick={() => setClosed(true)}
           >
             <ChevronLeft />
           </button>
           <button
             className="icon closeNav"
-            aria-label="Close navigation"
+            aria-label={t("Close navigation")}
+            aria-controls="workspace-navigation"
             onClick={() => setOpen(false)}
           >
             <X />
@@ -87,27 +93,27 @@ function Workspace() {
             <NavLink
               key={path}
               to={path}
-              title={label}
-              aria-label={label}
+              title={t(label)}
+              aria-label={t(label)}
               onClick={() => setOpen(false)}
             >
               <Icon />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </NavLink>
           ))}
         </nav>
         <button
           className="theme"
           role="switch"
-          aria-label="Dark mode"
+          aria-label={t("Dark mode")}
           aria-checked={dark}
           onClick={() => {
             setDark(!dark);
-            localStorage.setItem("theme", !dark ? "dark" : "light");
+            try { localStorage.setItem("theme", !dark ? "dark" : "light"); } catch { /* Session-only theme. */ }
           }}
         >
           {dark ? <Sun /> : <Moon />}
-          <span>Dark mode</span>
+          <span>{t("Dark mode")}</span>
           <i />
         </button>
       </aside>
@@ -115,7 +121,8 @@ function Workspace() {
         <div className="toolbar">
           <button
             className="icon plain"
-            aria-label="Toggle navigation"
+            aria-label={t("Toggle navigation")}
+            aria-controls="workspace-navigation"
             onClick={() =>
               matchMedia("(max-width: 800px)").matches
                 ? setOpen(!open)
@@ -124,11 +131,12 @@ function Workspace() {
           >
             <Menu />
           </button>
-          <span>Workspace</span>
+          <span>{t("Workspace")}</span>
           <span>/</span>
-          <strong>{active?.[1]}</strong>
+          <strong>{active && t(active[1])}</strong>
+          <LanguagePicker />
           <button
-            aria-label="Refresh data"
+            aria-label={t("Refresh data")}
             className="icon ml-auto"
             onClick={() => void queryClient.refetchQueries({ type: "active" })}
           >
@@ -137,9 +145,9 @@ function Workspace() {
         </div>
         <div className="content">
           <p className="preview-banner" role="note">
-            Local preview · staff access is not authenticated. Do not expose this interface publicly.
+            {t("Local preview · staff access is not authenticated. Do not expose this interface publicly.")}
           </p>
-          <Suspense fallback={<p role="status">Loading workspace…</p>}>
+          <Suspense fallback={<p role="status">{t("Loading workspace…")}</p>}>
             <Routes>
               {pages.map(([path, , , Screen]) => (
                 <Route key={path} path={path} element={<Screen />} />
@@ -153,9 +161,9 @@ function Workspace() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={queryClient}>
+  <LanguageProvider><QueryClientProvider client={queryClient}>
     <HashRouter>
       <Workspace />
     </HashRouter>
-  </QueryClientProvider>,
+  </QueryClientProvider></LanguageProvider>,
 );

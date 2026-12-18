@@ -43,6 +43,7 @@ export type Page = {
   total: number;
   status_counts: Partial<Record<Status, number>>;
 };
+export type OrderProjection = Page & { allItems: Order[] };
 export type Filters = {
   q: string;
   status: string;
@@ -84,11 +85,8 @@ export async function api<T>(
   });
   if (!response.ok) {
     const json = await response.json().catch(() => null);
-    const detail = json?.error?.details?.errors?.[0];
     throw new ApiError(
-      detail
-        ? detail.loc.slice(1).join(" ") + ": " + detail.msg
-        : (json?.error?.message ?? "Service unavailable. Please try again."),
+      typeof json?.error?.message === "string" ? json.error.message : "Service unavailable. Please try again.",
       json?.error?.code ?? "UNKNOWN",
       response.status,
     );
@@ -107,16 +105,23 @@ export const pageSize = 10;
 // apply the workspace's filters locally. Intended for small demo datasets.
 export async function loadOrders(): Promise<Order[]> {
   const result: Order[] = [];
+  const ids = new Set<string>();
   const batchSize = 100;
   for (let offset = 0; offset < 10000; offset += batchSize) {
     const batch = await api<Order[]>(`/orders?limit=${batchSize}&offset=${offset}`);
+    for (const order of batch) {
+      if (ids.has(order.id)) {
+        throw new Error("The order list changed while loading. Please retry.");
+      }
+      ids.add(order.id);
+    }
     result.push(...batch);
     if (batch.length < batchSize) return result;
   }
   throw new Error("This preview supports fewer than 10,000 orders.");
 }
 
-export function projectOrders(orders: Order[], filters: Filters, page: number, limit = pageSize): Page {
+export function projectOrders(orders: Order[], filters: Filters, page: number, limit = pageSize): OrderProjection {
   const term = filters.q.trim().toLocaleLowerCase();
   const bakuDay = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Baku", year: "numeric", month: "2-digit", day: "2-digit",
@@ -136,7 +141,7 @@ export function projectOrders(orders: Order[], filters: Filters, page: number, l
       : Date.parse(a.created_at) - Date.parse(b.created_at);
     return (filters.sort === "newest" ? -comparison : comparison) || a.id.localeCompare(b.id);
   });
-  return { items: selected.slice((page - 1) * limit, page * limit), total: selected.length, status_counts };
+  return { items: selected.slice((page - 1) * limit, page * limit), allItems: selected, total: selected.length, status_counts };
 }
 export function useOrders(filters: Filters, page: number, limit = pageSize) {
   return useQuery({
