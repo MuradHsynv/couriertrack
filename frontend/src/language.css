@@ -1,0 +1,186 @@
+.languagePicker {
+  position: relative;
+  margin-left: auto;
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.app .languagePicker select {
+  appearance: none;
+  width: 66px;
+  min-height: 36px;
+  padding: 6px 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: transparent;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+}
+@supports (appearance: base-select) {
+  .app .languagePicker select {
+    appearance: base-select;
+  }
+}
+.app .languagePicker select::picker-icon {
+  display: none;
+}
+.languagePicker span {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.languagePicker span::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.app .languagePicker select::picker(select) {
+  min-width: 158px;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+}
+.publicNav .languagePicker select {
+  border-color: #535961;
+}
+.toolbar .mobileLogout {
+  margin-left: 0;
+}
+.toolbar strong {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.app .publicNav {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.app .signIn .brand {
+  gap: 6px;
+}
+.app .signIn h1 {
+  font-size: clamp(26px, 7vw, 34px);
+  line-height: 1.18;
+}
+.app .title h1 {
+  overflow-wrap: anywhere;
+}
+.app .title {
+  flex-wrap: wrap;
+}
+.app .segments button,
+.app .flow button,
+.app .driverActions button,
+.app .tracking button,
+.app .toggleView button,
+.app .noticeActions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app .filters label,
+.app .editPin label,
+.app dialog label {
+  min-width: 0;
+}
+.app .publicNav a {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  .app.publicPortal .publicNav a {
+    flex-basis: 100%;
+    padding-bottom: 12px;
+  }
+  .app.publicPortal .publicNav {
+    row-gap: 0;
+  }
+  .app .publicNav {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .app .publicNav .brand {
+    height: 54px;
+  }
+  .app .toolbar {
+    gap: 5px;
+  }
+  .app .title .orderActions {
+    flex-wrap: wrap;
+  }
+  .app .driverContent button {
+    white-space: normal;
+  }
+}
+@media (max-width: 700px) {
+  .app td[data-label]::before {
+    width: min(36%, 125px);
+    white-space: normal;
+  }
+  .app td[data-label] {
+    overflow-wrap: anywhere;
+  }
+  .app .pager {
+    flex-wrap: wrap;
+  }
+  .app .filters select {
+    font-size: 14px;
+    padding-inline: 9px;
+  }
+  .app .orderGrid .filters:not(.advanced) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
+  }
+}
+@media (max-width: 430px) {
+  .app .orderGrid .filters:not(.advanced) {
+    grid-template-columns: minmax(0, 1fr) 42px;
+  }
+  .app .orderGrid .filters:not(.advanced) .search {
+    grid-column: 1;
+  }
+  .app .orderGrid .filters:not(.advanced) > button.icon:not(.density) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app .orderGrid .filters:not(.advanced) select {
+    grid-column: 1/-1;
+  }
+  .app .mapFilters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .filters.advanced {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app.signIn .brand {
+    font-size: 18px;
+    gap: 3px;
+  }
+  .app.signIn h1 {
+    font-size: 28px;
+  }
+  .app .title .orderActions button {
+    white-space: normal;
+  }
+  .app .segments,
+  .app .driverActions {
+    flex-wrap: wrap;
+  }
+}
+@media (forced-colors: active) {
+  .languagePicker span {
+    display: none;
+  }
+  .app .languagePicker select {
+    width: auto;
+    color: ButtonText;
+  }
+}

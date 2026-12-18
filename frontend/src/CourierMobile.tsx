@@ -1,7 +1,9 @@
+import { dateText } from "./locale";
+import { useTranslation, LanguagePicker } from "./Language";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { ChevronsRight, Navigation } from "lucide-react";
-import { api, refresh, steps, dateText, type Order, type Status } from "./api";
+import { api, refresh, steps, type Order, type Status } from "./api";
 import { Logout, type Profile } from "./Session";
 import { Badge, Dialog, Empty, Failure } from "./ui";
 import "./courier.css";
@@ -12,12 +14,13 @@ const actions = {
   IN_TRANSIT: "Start delivery",
   DELIVERED: "Mark delivered",
   FAILED: "Record failed attempt",
-};
+} as const;
 type Action = keyof typeof actions;
 const permitted = (key: Status): key is Action => Object.hasOwn(actions, key);
 type Deliveries = { items: Order[]; max_attempts: number };
 
 export default function CourierMobile({ user }: { user: Profile }) {
+  const { t, language } = useTranslation();
   const [completed, setCompleted] = useState(false);
   const [page, setPage] = useState(0);
   const [notice, setNotice] = useState("");
@@ -52,7 +55,9 @@ export default function CourierMobile({ user }: { user: Profile }) {
       setSelection(undefined);
       setNotice(
         item.reference +
-          (item.status === "DELIVERED" ? " delivered." : " updated."),
+          (item.status === "DELIVERED"
+            ? " " + t("delivered.")
+            : " " + t("updated.")),
       );
       await refresh();
     },
@@ -65,14 +70,20 @@ export default function CourierMobile({ user }: { user: Profile }) {
           <ChevronsRight />
           CourierTrack
         </div>
+        <LanguagePicker />
         <Logout user={user} />
       </div>
       <div className="driverContent">
-        <h1>My deliveries</h1>
-        <p className="muted">Signed in as {user.login}</p>
+        <h1>{t("My deliveries")}</h1>
+        <p className="muted">
+          {t("Signed in as")} {user.login}
+        </p>
         <Sharing />
         <div className="toggleView">
-          {["Active", "Completed"].map((tab, index) => (
+          {[
+            language === "en" ? "Active" : t("Active deliveries"),
+            t("Completed"),
+          ].map((tab, index) => (
             <button
               key={tab}
               aria-pressed={completed === !!index}
@@ -92,12 +103,12 @@ export default function CourierMobile({ user }: { user: Profile }) {
           </p>
         )}
         <Failure error={query.error} retry={() => void query.refetch()} />
-        {query.isPending && <Empty>Checking your assignments…</Empty>}
+        {query.isPending && <Empty>{t("Checking your assignments…")}</Empty>}
         {items?.length === 0 && (
           <Empty>
             {completed
-              ? "No completed deliveries on this page."
-              : "No active assignments on this page."}
+              ? t("No completed deliveries on this page.")
+              : t("No active assignments on this page.")}
           </Empty>
         )}
         {items?.slice(0, 10).map((item) => {
@@ -117,17 +128,18 @@ export default function CourierMobile({ user }: { user: Profile }) {
               <h3>{item.recipient_name}</h3>
               <dl>
                 <div>
-                  <dt>Pickup</dt>
+                  <dt>{t("Pickup")}</dt>
                   <dd>{item.pickup_address}</dd>
                 </div>
                 <div>
-                  <dt>Destination</dt>
+                  <dt>{t("Destination")}</dt>
                   <dd>{item.dropoff_address}</dd>
                 </div>
               </dl>
               {completed ? (
                 <p className="muted">
-                  Delivered {dateText(item.updated_at)} · Baku
+                  {t("Delivered")} {dateText(item.updated_at, language)}{" "}
+                  {t("· Baku")}
                 </p>
               ) : (
                 <>
@@ -141,13 +153,17 @@ export default function CourierMobile({ user }: { user: Profile }) {
                     }
                   >
                     <Navigation size={17} />
-                    Navigate to {pickup ? "pickup" : "destination"}
+                    {pickup
+                      ? t("Navigate to pickup")
+                      : t("Navigate to destination")}
                   </a>
                   {item.status === "FAILED" && (
                     <p className="muted">
-                      Failed attempts {item.delivery_attempts} /{" "}
+                      {t("Failed attempts")} {item.delivery_attempts} /{" "}
                       {query.data?.max_attempts}.{" "}
-                      {allowed.length ? "" : "Contact dispatch for next steps."}
+                      {allowed.length
+                        ? ""
+                        : t("Contact dispatch for next steps.")}
                     </p>
                   )}
                   <div className="driverActions">
@@ -162,8 +178,8 @@ export default function CourierMobile({ user }: { user: Profile }) {
                         }}
                       >
                         {action === "IN_TRANSIT" && item.status === "FAILED"
-                          ? "Retry delivery"
-                          : actions[action]}
+                          ? t("Retry delivery")
+                          : t(actions[action])}
                       </button>
                     ))}
                   </div>
@@ -174,20 +190,20 @@ export default function CourierMobile({ user }: { user: Profile }) {
         })}
         <div className="flex justify-between gap-2 mt-5">
           <button disabled={!page} onClick={() => setPage((n) => n - 1)}>
-            Previous
+            {t("Previous")}
           </button>
-          <button onClick={() => void query.refetch()}>Refresh</button>
+          <button onClick={() => void query.refetch()}>{t("Refresh")}</button>
           <button
             disabled={!items || items.length < 11}
             onClick={() => setPage((n) => n + 1)}
           >
-            Next
+            {t("Next")}
           </button>
         </div>
       </div>
       {selection && (
         <Dialog
-          title={actions[selection.action]}
+          title={t(actions[selection.action])}
           close={() => setSelection(undefined)}
         >
           <form
@@ -204,8 +220,8 @@ export default function CourierMobile({ user }: { user: Profile }) {
             </p>
             <label>
               {selection.action === "FAILED"
-                ? "Failure reason"
-                : "Delivery note (optional)"}
+                ? t("Failure reason")
+                : t("Delivery note (optional)")}
               <input
                 name="note"
                 required={selection.action === "FAILED"}
@@ -221,11 +237,11 @@ export default function CourierMobile({ user }: { user: Profile }) {
                   void query.refetch();
                 }}
               >
-                Refresh assignments
+                {t("Refresh assignments")}
               </button>
             ) : (
               <button className="primary" disabled={update.isPending}>
-                Confirm
+                {t("Confirm")}
               </button>
             )}
           </form>

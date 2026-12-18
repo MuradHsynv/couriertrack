@@ -1,3 +1,5 @@
+import { orderCount } from "./locale";
+import { useTranslation } from "./Language";
 import { useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import type { Filters } from "./api";
@@ -13,6 +15,7 @@ export function ExportManifest({
   total: number;
   disabled: boolean;
 }) {
+  const { t, language } = useTranslation();
   const [open, setOpen] = useState(false);
   const [addresses, setAddresses] = useState(false);
   const [pending, setPending] = useState(false);
@@ -35,7 +38,7 @@ export function ExportManifest({
       const rows = await collectOrders(filters, total, controller.signal);
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(
-        new Blob([manifest(rows, addresses)], {
+        new Blob([manifest(rows, addresses, language)], {
           type: "text/csv;charset=utf-8",
         }),
       );
@@ -57,24 +60,23 @@ export function ExportManifest({
     <>
       <button onClick={() => setOpen(true)} disabled={disabled || total === 0}>
         <Download />
-        Export
+        {t("Export")}
       </button>
       {open && (
-        <Dialog title="Export orders" close={close}>
+        <Dialog title={t("Export orders")} close={close}>
           <div className="grid gap-4 text-left">
             <p>
-              <strong>
-                {total.toLocaleString("en-US")}{" "}
-                {total === 1 ? "order" : "orders"}
-              </strong>{" "}
-              across all pages matching your filters.
+              <strong>{orderCount(total, language)}</strong>{" "}
+              {t("across all pages matching your filters.")}
             </p>
             {total > maxOrders ? (
-              <p role="alert">Narrow the filters to 2,000 orders or fewer.</p>
+              <p role="alert">
+                {t("Narrow the filters to 2,000 orders or fewer.")}
+              </p>
             ) : (
               <>
                 <label>
-                  CSV contents
+                  {t("CSV contents")}
                   <select
                     value={addresses ? "addresses" : "summary"}
                     onChange={(e) =>
@@ -83,28 +85,32 @@ export function ExportManifest({
                     disabled={pending}
                   >
                     <option value="summary">
-                      Tracking references and status
+                      {t("Tracking references and status")}
                     </option>
                     <option value="addresses">
-                      Include recipients and addresses
+                      {t("Include recipients and addresses")}
                     </option>
                   </select>
                 </label>
                 <p className="muted">
                   {addresses
-                    ? "This file includes private delivery details. Share it only with authorized staff."
-                    : "Includes tracking references, failed attempts and UTC timestamps. Keep the file private."}
+                    ? t(
+                        "This file includes private delivery details. Share it only with authorized staff.",
+                      )
+                    : t(
+                        "Includes tracking references, failed attempts and UTC timestamps. Keep the file private.",
+                      )}
                 </p>
                 <Failure error={error} />
                 <div className="flex flex-wrap gap-2 justify-end">
-                  <button onClick={close}>Cancel</button>
+                  <button onClick={close}>{t("Cancel")}</button>
                   <button
                     className="primary"
                     disabled={pending || disabled || !total}
                     onClick={() => void download()}
                   >
                     <Download />
-                    {pending ? "Preparing…" : "Download CSV"}
+                    {pending ? t("Preparing…") : t("Download CSV")}
                   </button>
                 </div>
               </>

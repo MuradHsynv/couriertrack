@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useEffect, useState, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
@@ -17,6 +18,7 @@ export default function LiveLocations({
   filter: string;
   reload: number;
 }) {
+  const { t, language } = useTranslation();
   const profile = queryClient.getQueryData<Profile | null>(["session"]);
   const feed = useQuery({
     queryKey: ["positions", profile?.id],
@@ -31,13 +33,15 @@ export default function LiveLocations({
     (s) => !filter || s.courier_id === filter,
   );
   const name = (id: string) =>
-    couriers.find((c) => c.id === id)?.name ?? "Courier";
+    couriers.find((c) => c.id === id)?.name ?? t("Courier");
   const status = (s: PositionUpdate) =>
     !s.sampled_at
-      ? "No GPS"
-      : (Date.now() - Date.parse(s.sampled_at) > 90000 ? "Stale" : "Live") +
+      ? t("No GPS")
+      : (Date.now() - Date.parse(s.sampled_at) > 90000
+          ? t("Stale")
+          : t("Live")) +
         " · " +
-        new Date(s.sampled_at).toLocaleTimeString();
+        new Date(s.sampled_at).toLocaleTimeString(language);
   useEffect(() => {
     const instance = map.current;
     if (!instance || !profile) return;
@@ -45,7 +49,8 @@ export default function LiveLocations({
     for (const s of visible) {
       if (s.latitude === null || s.longitude === null) continue;
       const pos: L.LatLngTuple = [s.latitude, s.longitude];
-      const stale = status(s).startsWith("Stale");
+      const stale =
+        s.sampled_at !== null && Date.now() - Date.parse(s.sampled_at) > 90000;
       const tip = document.createElement("span");
       tip.textContent = name(s.courier_id) + " · " + status(s);
       L.circleMarker(pos, {
@@ -72,11 +77,15 @@ export default function LiveLocations({
     follow,
     filter,
     couriers,
+    t,
+    language,
   ]);
   if (!profile) return null;
   return (
     <section className="live">
-      <strong>On shift · {visible.length}</strong>
+      <strong>
+        {t("On shift ·")} {visible.length}
+      </strong>
       <Failure error={feed.error} retry={() => void feed.refetch()} />
       {visible.map((s) => (
         <button
@@ -86,7 +95,7 @@ export default function LiveLocations({
           onClick={() => setFollow(follow === s.id ? "" : s.id)}
         >
           {name(s.courier_id)} · {status(s)}{" "}
-          {follow === s.id ? "· Following" : ""}
+          {follow === s.id ? t("· Following") : ""}
         </button>
       ))}
     </section>

@@ -21,6 +21,15 @@ const page = (items: Order[], total = items.length) => ({
   max_active_orders: 5,
 });
 describe("order manifests", () => {
+  it("translates CSV columns and statuses while preserving recipient data", () => {
+    const az = manifest([item], true, "az");
+    expect(az).toContain("İzləmə kodu");
+    expect(az).toContain("Təyin edilməyib");
+    const ru = manifest([item], true, "ru");
+    expect(ru).toContain("Код отслеживания");
+    expect(ru).toContain("Əli");
+    expect(ru).toContain("CT-TEST");
+  });
   it("quotes lines and neutralizes spreadsheet formulas", () => {
     expect(csvCell('x,"y"\n')).toBe('"x,""y""\n"');
     for (const text of ["=2+2", " +10", "\t@abc", "-4", "＝4"])

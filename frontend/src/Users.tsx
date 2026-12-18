@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Search, UserPlus } from "lucide-react";
@@ -8,8 +9,9 @@ const roles = {
   admin: "Administrator",
   courier: "Courier",
   dispatcher: "Dispatcher",
-};
+} as const;
 export default function Users() {
+  const { t } = useTranslation();
   const me = queryClient.getQueryData<Profile>(["session"]);
   const staff = useQuery({
     queryKey: ["staff"],
@@ -37,14 +39,16 @@ export default function Users() {
     onSuccess: async (u) => {
       await staff.refetch();
       setTarget(undefined);
-      setSuccess(u.login + (u.active ? " enabled." : " disabled."));
+      setSuccess(
+        u.login + (u.active ? " " + t("enabled.") : " " + t("disabled.")),
+      );
     },
   });
   return (
     <>
       <Title
-        name="Staff accounts"
-        description="Manage access to the dispatch and courier workspaces."
+        name={t("Staff accounts")}
+        description={t("Manage access to the dispatch and courier workspaces.")}
         action={
           <button
             className="primary"
@@ -55,7 +59,7 @@ export default function Users() {
             }}
           >
             <UserPlus />
-            Add user
+            {t("Add user")}
           </button>
         }
       />
@@ -70,8 +74,8 @@ export default function Users() {
             <Search />
             <input
               type="search"
-              aria-label="Search staff"
-              placeholder="Search username"
+              aria-label={t("Search staff")}
+              placeholder={t("Search username")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -79,24 +83,24 @@ export default function Users() {
         </div>
         <Failure error={staff.error} retry={() => void staff.refetch()} />
         <Failure error={couriers.error} retry={() => void couriers.refetch()} />
-        {staff.isPending && <Empty>Loading accounts…</Empty>}
-        {rows?.length === 0 && <Empty>No matching staff.</Empty>}
+        {staff.isPending && <Empty>{t("Loading accounts…")}</Empty>}
+        {rows?.length === 0 && <Empty>{t("No matching staff.")}</Empty>}
         {!!rows?.length && (
           <table className="couriers">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Role</th>
-                <th>Access</th>
-                <th>Action</th>
+                <th>{t("Username")}</th>
+                <th>{t("Role")}</th>
+                <th>{t("Access")}</th>
+                <th>{t("Action")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id}>
                   <td>{u.login}</td>
-                  <td data-label="Role">
-                    {roles[u.role]}
+                  <td data-label={t("Role")}>
+                    {t(roles[u.role])}
                     {u.courier_id && (
                       <div className="muted">
                         {
@@ -113,12 +117,12 @@ export default function Users() {
                       }
                     >
                       <i />
-                      {u.active ? "Enabled" : "Disabled"}
+                      {u.active ? t("Enabled") : t("Disabled")}
                     </span>
                   </td>
                   <td>
                     {me?.id === u.id ? (
-                      "Your account"
+                      t("Your account")
                     ) : (
                       <button
                         onClick={() => {
@@ -126,7 +130,7 @@ export default function Users() {
                           setTarget(u);
                         }}
                       >
-                        {u.active ? "Disable" : "Enable"}
+                        {u.active ? t("Disable") : t("Enable")}
                       </button>
                     )}
                   </td>
@@ -137,7 +141,7 @@ export default function Users() {
         )}
       </section>
       {create && (
-        <Dialog title="Add staff account" close={() => setCreate(false)}>
+        <Dialog title={t("Add staff account")} close={() => setCreate(false)}>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -148,7 +152,7 @@ export default function Users() {
                 const added = await api<Profile>("/auth/users", "POST", data);
                 setSearch("");
                 setCreate(false);
-                setSuccess("Created " + added.login + ".");
+                setSuccess(t("Created") + " " + added.login + ".");
                 await staff.refetch();
               } catch (err) {
                 setFailure(err);
@@ -158,7 +162,7 @@ export default function Users() {
             }}
           >
             <label>
-              Username
+              {t("Username")}
               <input
                 required
                 minLength={3}
@@ -169,7 +173,7 @@ export default function Users() {
               />
             </label>
             <label>
-              New password
+              {t("New password")}
               <input
                 type="password"
                 required
@@ -180,7 +184,7 @@ export default function Users() {
               />
             </label>
             <label>
-              Role
+              {t("Role")}
               <select
                 name="role"
                 value={role}
@@ -188,16 +192,16 @@ export default function Users() {
               >
                 {Object.entries(roles).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
             </label>
             {role === "courier" && (
               <label>
-                Courier profile
+                {t("Courier profile")}
                 <select name="courier_id" defaultValue="" required>
-                  <option value="">Choose an unlinked courier</option>
+                  <option value="">{t("Choose an unlinked courier")}</option>
                   {available?.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} · {c.phone}
@@ -208,21 +212,27 @@ export default function Users() {
             )}
             <Failure error={failure} />
             <button className="primary" disabled={pending}>
-              Create account
+              {t("Create account")}
             </button>
           </form>
         </Dialog>
       )}
       {target && (
         <Dialog
-          title={(target.active ? "Disable " : "Enable ") + target.login + "?"}
+          title={
+            (target.active ? t("Disable") + " " : t("Enable") + " ") +
+            target.login +
+            "?"
+          }
           close={() => setTarget(undefined)}
         >
           <div className="flow">
             <p>
               {target.active
-                ? "Current sessions will be revoked. Courier availability is managed separately."
-                : "This person will be able to sign in again."}
+                ? t(
+                    "Current sessions will be revoked. Courier availability is managed separately.",
+                  )
+                : t("This person will be able to sign in again.")}
             </p>
             <Failure error={toggle.error} />
             <button
@@ -230,7 +240,7 @@ export default function Users() {
               disabled={toggle.isPending}
               onClick={() => toggle.mutate(target)}
             >
-              Confirm
+              {t("Confirm")}
             </button>
           </div>
         </Dialog>

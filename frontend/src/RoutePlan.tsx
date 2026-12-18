@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useState, useEffect, useMemo, type RefObject } from "react";
 import L from "leaflet";
 import type { Order } from "./api";
@@ -16,6 +17,7 @@ export default function RoutePlan({
   focus: (o: Order, k: Kind) => void;
   reload: number;
 }) {
+  const { t, language } = useTranslation();
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
   const [skip, setSkip] = useState<string[]>([]);
@@ -58,12 +60,12 @@ export default function RoutePlan({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary className="cursor-pointer font-semibold">
-        Plan stop sequence · {pins.length} pinned
+        {t("Plan stop sequence ·")} {pins.length} {t("pinned")}
       </summary>
       <p className="muted my-3 text-sm">
-        Next pickup or drop-off for each open order on this page.{" "}
-        {active.length - pins.length} missing pins. Filter by courier for a
-        single run.
+        {t("Next pickup or drop-off for each open order on this page.")}{" "}
+        {active.length - pins.length}{" "}
+        {t("missing pins. Filter by courier for a single run.")}
       </p>
       {pins.length > 0 && (
         <>
@@ -90,7 +92,7 @@ export default function RoutePlan({
           {plan && plan.stops.length > 1 ? (
             <>
               <label>
-                First stop
+                {t("First stop")}
                 <select
                   value={plan.stops[0].order.id}
                   onChange={(e) => setStart(e.target.value)}
@@ -103,8 +105,16 @@ export default function RoutePlan({
                 </select>
               </label>
               <p className="mt-3">
-                <b>{plan.km.toFixed(1)} km</b> · shortest straight-line
-                sequence, excludes roads and traffic.
+                <b>
+                  {plan.km.toLocaleString(language, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  })}{" "}
+                  {language === "ru" ? "км" : "km"}
+                </b>{" "}
+                {t(
+                  "· shortest straight-line sequence, excludes roads and traffic.",
+                )}
               </p>
               <ol>
                 {plan.stops.map((p, i) => (
@@ -123,7 +133,7 @@ export default function RoutePlan({
               </ol>
             </>
           ) : (
-            <p>Select 2–10 stops to optimize.</p>
+            <p>{t("Select 2–10 stops to optimize.")}</p>
           )}
         </>
       )}

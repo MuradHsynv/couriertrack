@@ -11,7 +11,7 @@ export const labels = {
   DELIVERED: "Delivered",
   FAILED: "Failed",
   CANCELLED: "Cancelled",
-};
+} as const;
 export type Status = keyof typeof labels;
 export type Order = {
   id: string;
@@ -141,12 +141,6 @@ export function steps(status: Status, attempts: number, max: number) {
       !(status === "FAILED" && step === "IN_TRANSIT" && attempts >= max),
   );
 }
-export const dateText = (time: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Baku",
-  }).format(new Date(time));
 export function counts(data?: Page) {
   const totals = data?.status_counts;
   return totals

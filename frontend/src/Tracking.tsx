@@ -1,8 +1,10 @@
+import { dateText } from "./locale";
+import { useTranslation } from "./Language";
 import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, RefreshCw } from "lucide-react";
-import { api, ApiError, dateText, labels, type Status } from "./api";
+import { api, ApiError, labels, type Status } from "./api";
 import { Badge, Failure, Title } from "./ui";
 import SavedParcels from "./SavedParcels";
 
@@ -11,7 +13,7 @@ type PublicParcel = {
   status: Status;
   events: { to_status: Status; at: string }[];
 };
-const descriptions: Record<Status, string> = {
+const descriptions = {
   CREATED: "The sender has registered your parcel.",
   ASSIGNED: "A courier has been assigned to collect your parcel.",
   PICKED_UP: "The courier has collected your parcel.",
@@ -20,13 +22,14 @@ const descriptions: Record<Status, string> = {
   FAILED:
     "The delivery attempt was unsuccessful. Contact the sender for next steps.",
   CANCELLED: "This shipment has been cancelled.",
-};
+} as const;
 
 export default function Tracking() {
+  const { t, language } = useTranslation();
   const staff = useLocation().pathname === "/tracking";
   const [params, setParams] = useSearchParams();
   const reference = params.get("ref")?.trim() ?? "";
-  const [message, setMessage] = useState("");
+  const [copyState, setCopyState] = useState<"copied" | "manual" | null>(null);
   const result = useQuery({
     queryKey: ["parcel", reference],
     queryFn: () => api<PublicParcel>("/track/" + encodeURIComponent(reference)),
@@ -42,11 +45,11 @@ export default function Tracking() {
   return (
     <section className={staff ? "tracking staffTracking" : "tracking"}>
       <Title
-        name="Track parcel"
+        name={t("Track parcel")}
         description={
           staff
-            ? "Look up a parcel and copy the public link for its recipient."
-            : "Enter the tracking reference provided by the sender."
+            ? t("Look up a parcel and copy the public link for its recipient.")
+            : t("Enter the tracking reference provided by the sender.")
         }
       />
       <form
@@ -57,13 +60,13 @@ export default function Tracking() {
           const value = String(new FormData(e.currentTarget).get("code"))
             .trim()
             .toUpperCase();
-          setMessage("");
+          setCopyState(null);
           if (value === reference) void result.refetch();
           else setParams({ ref: value });
         }}
       >
         <input
-          aria-label="Tracking reference"
+          aria-label={t("Tracking reference")}
           name="code"
           placeholder="CT-XXXXXX"
           defaultValue={reference}
@@ -72,12 +75,12 @@ export default function Tracking() {
           required
         />
         <button className="primary" disabled={result.isFetching}>
-          {result.isFetching ? "Looking up…" : "Track parcel"}
+          {result.isFetching ? t("Looking up…") : t("Track parcel")}
         </button>
       </form>
       {result.error instanceof ApiError && result.error.status === 429 ? (
         <p className="failure" role="alert">
-          Too many tracking requests. Wait a few seconds and try again.
+          {t("Too many tracking requests. Wait a few seconds and try again.")}
         </p>
       ) : (
         <Failure error={result.error} retry={() => void result.refetch()} />
@@ -88,16 +91,18 @@ export default function Tracking() {
             <h2>{item.reference}</h2>
             <Badge status={item.status} />
           </div>
-          <p className="my-4">{descriptions[item.status]}</p>
+          <p className="my-4">{t(descriptions[item.status])}</p>
           <ol className="timeline">
             {item.events.map((e, i) => (
               <li key={i}>
                 <strong>
                   {e.to_status === "CREATED"
-                    ? "Order registered"
-                    : labels[e.to_status]}
+                    ? t("Order registered")
+                    : t(labels[e.to_status])}
                 </strong>
-                <p>{dateText(e.at)} · Baku</p>
+                <p>
+                  {dateText(e.at, language)} {t("· Baku")}
+                </p>
               </li>
             ))}
           </ol>
@@ -106,28 +111,33 @@ export default function Tracking() {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(publicLink);
-                  setMessage("Tracking link copied.");
+                  setCopyState("copied");
                 } catch {
-                  setMessage("Select and copy the public link below.");
+                  setCopyState("manual");
                 }
               }}
             >
               <Copy />
-              {staff ? "Copy public link" : "Copy link"}
+              {staff ? t("Copy public link") : t("Copy link")}
             </button>
             <button
               disabled={result.isFetching}
               onClick={() => void result.refetch()}
             >
               <RefreshCw />
-              Refresh
+              {t("Refresh")}
             </button>
           </div>
-          <p role="status">{message}</p>
-          {message.startsWith("Select") && (
+          <p role="status">
+            {copyState &&
+              (copyState === "copied"
+                ? t("Tracking link copied.")
+                : t("Select and copy the public link below."))}
+          </p>
+          {copyState === "manual" && (
             <input
               readOnly
-              aria-label="Public tracking link"
+              aria-label={t("Public tracking link")}
               value={publicLink}
               onFocus={(e) => e.currentTarget.select()}
             />
@@ -136,7 +146,7 @@ export default function Tracking() {
       )}
       {!staff && (
         <SavedParcels
-          key={reference}
+          key={"saved-" + reference}
           code={result.error ? undefined : item?.reference}
           url={publicLink}
         />

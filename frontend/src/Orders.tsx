@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -23,6 +24,7 @@ import { Details } from "./Details";
 import { ExportManifest } from "./ExportManifest";
 
 export default function Orders() {
+  const { t } = useTranslation();
   const [density, setDensity] = useState(
     () => localStorage.getItem("orderDensity") ?? "Compact",
   );
@@ -55,7 +57,7 @@ export default function Orders() {
   return (
     <>
       <Title
-        name="Orders"
+        name={t("Orders")}
         description=""
         action={
           <div className="orderActions">
@@ -70,15 +72,22 @@ export default function Orders() {
             />
             <button className="primary" onClick={() => setModal("create")}>
               <Plus />
-              New order
+              {t("New order")}
             </button>
           </div>
         }
       />
-      <div className="statusTabs" role="group" aria-label="Filter by status">
-        {[["", "All"], ...Object.entries(labels)].map(([status, text]) => (
+      <div
+        className="statusTabs"
+        role="group"
+        aria-label={t("Filter by status")}
+      >
+        {[
+          ["", t("All")],
+          ...Object.entries(labels).map(([id, key]) => [id, t(key)]),
+        ].map(([status, text]) => (
           <button
-            key={text}
+            key={status}
             onClick={() => change({ status })}
             aria-pressed={filters.status === status}
           >
@@ -104,30 +113,30 @@ export default function Orders() {
             <Search />
             <input
               type="search"
-              aria-label="Search reference or recipient"
-              placeholder="Search reference or recipient"
+              aria-label={t("Search reference or recipient")}
+              placeholder={t("Code or recipient")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
           <select
-            aria-label="Status"
+            aria-label={t("Status")}
             value={filters.status}
             onChange={(e) => change({ status: e.target.value })}
           >
-            <option value="">All statuses</option>
+            <option value="">{t("All statuses")}</option>
             {Object.entries(labels).map(([s, text]) => (
               <option key={s} value={s}>
-                {text}
+                {t(text)}
               </option>
             ))}
           </select>
           <select
-            aria-label="Courier"
+            aria-label={t("Courier")}
             value={filters.courier_id}
             onChange={(e) => change({ courier_id: e.target.value })}
           >
-            <option value="">All couriers</option>
+            <option value="">{t("All couriers")}</option>
             {couriers.data?.map((c) => (
               <option value={c.id} key={c.id}>
                 {c.name}
@@ -136,14 +145,17 @@ export default function Orders() {
           </select>
           <button
             className="icon"
-            aria-label="Date and sorting options"
+            aria-label={t("Date and sorting options")}
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
             <SlidersHorizontal />
           </button>
           <Menu.Root>
-            <Menu.Trigger className="icon density" aria-label="Row density">
+            <Menu.Trigger
+              className="icon density"
+              aria-label={t("Row density")}
+            >
               <Rows3 />
             </Menu.Trigger>
             <Menu.Content className="densityMenu" align="end" sideOffset={6}>
@@ -154,9 +166,9 @@ export default function Orders() {
                   setDensity(v);
                 }}
               >
-                {["Compact", "Comfortable"].map((d) => (
+                {(["Compact", "Comfortable"] as const).map((d) => (
                   <Menu.RadioItem key={d} value={d}>
-                    {d}
+                    {t(d)}
                     <Menu.ItemIndicator>
                       <Check size={15} />
                     </Menu.ItemIndicator>
@@ -169,7 +181,7 @@ export default function Orders() {
         {more && (
           <div className="filters advanced">
             <label>
-              Created from
+              {t("Created from")}
               <input
                 type="date"
                 value={filters.start}
@@ -177,7 +189,7 @@ export default function Orders() {
               />
             </label>
             <label>
-              Through
+              {t("Through")}
               <input
                 type="date"
                 value={filters.end}
@@ -185,24 +197,24 @@ export default function Orders() {
               />
             </label>
             <label>
-              Sort by
+              {t("Sort by")}
               <select
                 value={filters.sort}
                 onChange={(e) => change({ sort: e.target.value })}
               >
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="recipient">Recipient</option>
+                <option value="newest">{t("Newest first")}</option>
+                <option value="oldest">{t("Oldest first")}</option>
+                <option value="recipient">{t("Recipient")}</option>
               </select>
             </label>
-            <button onClick={reset}>Reset filters</button>
+            <button onClick={reset}>{t("Reset filters")}</button>
           </div>
         )}
         <Failure error={couriers.error} retry={() => void couriers.refetch()} />
         <Failure error={result.error} retry={() => void result.refetch()} />
         {result.isPending && (
           <div role="status" className="skeleton">
-            Loading orders…
+            {t("Loading orders…")}
           </div>
         )}
         {data && (
@@ -216,14 +228,14 @@ export default function Orders() {
                 filters.end ||
                 page > 1 ? (
                   <>
-                    No matching orders.{" "}
-                    <button onClick={reset}>Clear filters</button>
+                    {t("No matching orders.")}{" "}
+                    <button onClick={reset}>{t("Clear filters")}</button>
                   </>
                 ) : (
                   <>
-                    No orders yet.{" "}
+                    {t("No orders yet.")}{" "}
                     <button className="link" onClick={() => setModal("create")}>
-                      Create your first order
+                      {t("Create your first order")}
                     </button>
                   </>
                 )}
@@ -233,11 +245,11 @@ export default function Orders() {
                 <thead>
                   <tr>
                     {[
-                      "Reference",
-                      "Recipient",
-                      "Destination",
-                      "Courier",
-                      "Status",
+                      t("Reference"),
+                      t("Recipient"),
+                      t("Destination"),
+                      t("Courier"),
+                      t("Status"),
                       "",
                     ].map((h) => (
                       <th key={h}>{h}</th>
@@ -250,11 +262,13 @@ export default function Orders() {
                       <td>
                         <button className="link">{item.reference}</button>
                       </td>
-                      <td data-label="Recipient">{item.recipient_name}</td>
-                      <td data-label="Destination">{item.dropoff_address}</td>
-                      <td data-label="Courier">
+                      <td data-label={t("Recipient")}>{item.recipient_name}</td>
+                      <td data-label={t("Destination")}>
+                        {item.dropoff_address}
+                      </td>
+                      <td data-label={t("Courier")}>
                         {item.courier_id
-                          ? (names.get(item.courier_id) ?? "Unavailable")
+                          ? (names.get(item.courier_id) ?? t("Unavailable"))
                           : "—"}
                       </td>
                       <td>

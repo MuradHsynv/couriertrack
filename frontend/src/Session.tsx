@@ -1,3 +1,4 @@
+import { useTranslation, LanguagePicker } from "./Language";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ export type Profile = {
 const sessionKey = ["session"];
 
 function Login() {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
   const [error, setError] = useState<unknown>();
   const [pending, setPending] = useState(false);
@@ -24,8 +26,9 @@ function Login() {
         <div className="brand">
           <ChevronsRight />
           CourierTrack
+          <LanguagePicker />
         </div>
-        <h1>Staff sign in</h1>
+        <h1>{t("Staff sign in")}</h1>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -48,7 +51,7 @@ function Login() {
           }}
         >
           <label>
-            Username
+            {t("Username")}
             <input
               required
               maxLength={64}
@@ -59,7 +62,7 @@ function Login() {
             />
           </label>
           <div className="secretField">
-            <label htmlFor="staffPassword">Password</label>
+            <label htmlFor="staffPassword">{t("Password")}</label>
             <input
               id="staffPassword"
               required
@@ -70,7 +73,7 @@ function Login() {
             />
             <button
               type="button"
-              aria-label={show ? "Hide password" : "Show password"}
+              aria-label={show ? t("Hide password") : t("Show password")}
               onClick={() => setShow(!show)}
             >
               {show ? <EyeOff /> : <Eye />}
@@ -78,13 +81,13 @@ function Login() {
           </div>
           <Failure error={error} />
           <button className="primary" disabled={pending}>
-            {pending ? "Signing in…" : "Sign in"}
+            {pending ? t("Signing in…") : t("Sign in")}
           </button>
         </form>
         <p className="muted">
-          For a password reset, contact your administrator.
+          {t("For a password reset, contact your administrator.")}
         </p>
-        <Link to="/track">Track a parcel without signing in</Link>
+        <Link to="/track">{t("Track a parcel without signing in")}</Link>
       </section>
     </div>
   );
@@ -94,6 +97,7 @@ export function SessionGate({
 }: {
   children: (user: Profile | null) => ReactNode;
 }) {
+  const { t } = useTranslation();
   const me = useQuery({
     queryKey: sessionKey,
     queryFn: () => api<Profile | null>("/auth/me"),
@@ -105,7 +109,7 @@ export function SessionGate({
   if (me.isPending)
     return (
       <p className="empty" role="status">
-        Checking session…
+        {t("Checking session…")}
       </p>
     );
   if (me.error) {
@@ -116,6 +120,7 @@ export function SessionGate({
   return children(me.data);
 }
 export function Logout({ user }: { user: Profile }) {
+  const { t } = useTranslation();
   const logout = useMutation({
     mutationFn: () => api("/auth/logout", "POST"),
     onSuccess: () => {
@@ -128,8 +133,8 @@ export function Logout({ user }: { user: Profile }) {
     <>
       <button
         className="icon"
-        aria-label="Sign out"
-        title={"Sign out · " + user.login}
+        aria-label={t("Sign out")}
+        title={t("Sign out ·") + " " + user.login}
         disabled={logout.isPending}
         onClick={() => logout.mutate()}
       >
@@ -137,7 +142,7 @@ export function Logout({ user }: { user: Profile }) {
       </button>
       {logout.error && (
         <p className="signoutError" role="alert">
-          Sign out failed. Please retry.
+          {t("Sign out failed. Please retry.")}
         </p>
       )}
     </>

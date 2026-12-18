@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useState } from "react";
 import { Bookmark, X, Share2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -21,6 +22,7 @@ export default function SavedParcels({
   code?: string;
   url: string;
 }) {
+  const { t } = useTranslation();
   const [saved, setSaved] = useState(readSaved);
   const [error, setError] = useState("");
   function change(ref: string) {
@@ -30,7 +32,7 @@ export default function SavedParcels({
       : [ref, ...current];
     if (next.length > 10) {
       setError(
-        "Remove a reference before saving another. You can keep up to ten.",
+        t("Remove a reference before saving another. You can keep up to ten."),
       );
       return;
     }
@@ -40,7 +42,7 @@ export default function SavedParcels({
       setSaved(next);
       setError("");
     } catch {
-      setError("This browser blocked local storage.");
+      setError(t("This browser blocked local storage."));
     }
   }
   if (!code && !saved.length) return null;
@@ -53,36 +55,41 @@ export default function SavedParcels({
             onClick={() => change(code)}
           >
             <Bookmark fill={saved.includes(code) ? "currentColor" : "none"} />
-            {saved.includes(code) ? "Unsave parcel" : "Save on this device"}
+            {saved.includes(code)
+              ? t("Unsave parcel")
+              : t("Save on this device")}
           </button>
           {typeof navigator.share === "function" && (
             <button
               onClick={async () => {
                 try {
-                  await navigator.share({ title: "Track parcel", url });
+                  await navigator.share({ title: t("Track parcel"), url });
                 } catch (e) {
                   if (!(e instanceof Error && e.name === "AbortError"))
-                    setError("Sharing unavailable. Use Copy link instead.");
+                    setError(t("Sharing unavailable. Use Copy link instead."));
                 }
               }}
             >
               <Share2 />
-              Share
+              {t("Share")}
             </button>
           )}
         </div>
       )}
       <p className="muted text-sm my-3">
-        Anyone using this browser can open saved references.
+        {t("Anyone using this browser can open saved references.")}
       </p>
       {error && <p role="alert">{error}</p>}
       {saved.length > 0 && (
         <>
-          <h2>Saved parcels</h2>
+          <h2>{t("Saved parcels")}</h2>
           {saved.map((ref) => (
             <div className="savedRow" key={ref}>
               <Link to={"/track?ref=" + encodeURIComponent(ref)}>{ref}</Link>
-              <button aria-label={"Remove " + ref} onClick={() => change(ref)}>
+              <button
+                aria-label={t("Remove") + " " + ref}
+                onClick={() => change(ref)}
+              >
                 <X />
               </button>
             </div>

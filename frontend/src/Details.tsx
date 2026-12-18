@@ -1,10 +1,11 @@
+import { dateText } from "./locale";
+import { useTranslation } from "./Language";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   api,
   ApiError,
-  dateText,
   labels,
   refresh,
   steps,
@@ -15,7 +16,7 @@ import {
 } from "./api";
 import { Dialog, Badge, Failure, Empty } from "./ui";
 
-const action: Record<Status, string> = {
+const action = {
   CREATED: "Unassign courier",
   ASSIGNED: "Assign courier",
   PICKED_UP: "Confirm pickup",
@@ -23,7 +24,7 @@ const action: Record<Status, string> = {
   DELIVERED: "Mark delivered",
   FAILED: "Record failed attempt",
   CANCELLED: "Cancel order",
-};
+} as const;
 export function Details({
   id,
   max,
@@ -35,6 +36,7 @@ export function Details({
   close: () => void;
   notify: (value: string) => void;
 }) {
+  const { t, language } = useTranslation();
   const path = "/orders/" + id;
   const order = useQuery({
     queryKey: ["order", id],
@@ -74,7 +76,7 @@ export function Details({
       setConfirm(undefined);
       setCourier("");
       await refresh();
-      notify(data.reference + " · " + labels[data.status]);
+      notify(data.reference + " · " + t(labels[data.status]));
     },
     onError: () => setConfirm(undefined),
   });
@@ -84,26 +86,26 @@ export function Details({
     update.error.code === "VERSION_CONFLICT";
   const choices = item ? steps(item.status, item.delivery_attempts, max) : [];
   return (
-    <Dialog title={item?.reference ?? "Order details"} close={close}>
+    <Dialog title={item?.reference ?? t("Order details")} close={close}>
       <Failure error={order.error} retry={() => void order.refetch()} />
-      {order.isPending && <Empty>Loading order…</Empty>}
+      {order.isPending && <Empty>{t("Loading order…")}</Empty>}
       {item && (
         <>
           <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
             <Badge status={item.status} />
             <span className="muted">
-              Failed attempts {item.delivery_attempts} / {max}
+              {t("Failed attempts")} {item.delivery_attempts} / {max}
             </span>
           </div>
           <dl>
             {[
-              ["Recipient", item.recipient_name],
-              ["Pickup", item.pickup_address],
-              ["Destination", item.dropoff_address],
+              [t("Recipient"), item.recipient_name],
+              [t("Pickup"), item.pickup_address],
+              [t("Destination"), item.dropoff_address],
               [
-                "Courier",
+                t("Courier"),
                 couriers.data?.find((c) => c.id === item.courier_id)?.name ??
-                  (item.courier_id ? "Loading…" : "Unassigned"),
+                  (item.courier_id ? t("Loading…") : t("Unassigned")),
               ],
             ].map(([key, value]) => (
               <div key={key}>
@@ -116,7 +118,7 @@ export function Details({
             className="parcelLink"
             to={"/tracking?ref=" + encodeURIComponent(item.reference)}
           >
-            Track this parcel →
+            {t("Track this parcel →")}
           </Link>
           <Failure
             error={couriers.error}
@@ -126,12 +128,12 @@ export function Details({
             <section className="flow">
               {item.status === "CREATED" && (
                 <label>
-                  Assign to
+                  {t("Assign to")}
                   <select
                     value={courier}
                     onChange={(e) => setCourier(e.target.value)}
                   >
-                    <option value="">Choose active courier</option>
+                    <option value="">{t("Choose active courier")}</option>
                     {couriers.data
                       ?.filter((c) => c.is_active)
                       .map((c) => (
@@ -143,7 +145,7 @@ export function Details({
                 </label>
               )}
               <label>
-                Internal note (optional)
+                {t("Internal note (optional)")}
                 <input
                   maxLength={500}
                   value={note}
@@ -158,7 +160,7 @@ export function Details({
                     update.reset();
                   }}
                 >
-                  Refresh order
+                  {t("Refresh order")}
                 </button>
               ) : confirm ? (
                 <div className="flex gap-2 flex-wrap">
@@ -169,9 +171,11 @@ export function Details({
                       update.mutate({ target: confirm, version: item.version })
                     }
                   >
-                    Confirm · {action[confirm]}
+                    {t("Confirm ·")} {t(action[confirm])}
                   </button>
-                  <button onClick={() => setConfirm(undefined)}>Go back</button>
+                  <button onClick={() => setConfirm(undefined)}>
+                    {t("Go back")}
+                  </button>
                 </div>
               ) : (
                 <div className="flex gap-2 flex-wrap">
@@ -202,27 +206,27 @@ export function Details({
                       }
                     >
                       {target === "IN_TRANSIT" && item.status === "FAILED"
-                        ? "Retry delivery"
-                        : action[target]}
+                        ? t("Retry delivery")
+                        : t(action[target])}
                     </button>
                   ))}
                 </div>
               )}
             </section>
           )}
-          <h3>Delivery history</h3>
+          <h3>{t("Delivery history")}</h3>
           <Failure error={history.error} retry={() => void history.refetch()} />
-          {history.isPending && <Empty>Loading history…</Empty>}
+          {history.isPending && <Empty>{t("Loading history…")}</Empty>}
           <ol className="timeline">
             {history.data?.map((event, i) => (
               <li key={i}>
                 <strong>
                   {event.to_status === "CREATED" && i === 0
-                    ? "Order created"
-                    : labels[event.to_status]}
+                    ? t("Order created")
+                    : t(labels[event.to_status])}
                 </strong>
                 <p>
-                  {dateText(event.created_at)} · {event.actor}
+                  {dateText(event.created_at, language)} · {event.actor}
                 </p>
                 {event.note && <span>{event.note}</span>}
               </li>

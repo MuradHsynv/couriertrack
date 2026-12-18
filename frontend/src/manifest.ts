@@ -1,3 +1,5 @@
+import { translate, type Language } from "./locale";
+import type { Message } from "./messages";
 import {
   api,
   labels,
@@ -17,8 +19,12 @@ export function csvCell(input: string) {
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
-export function manifest(rows: Order[], addresses: boolean) {
-  const columns = [
+export function manifest(
+  rows: Order[],
+  addresses: boolean,
+  language: Language = "en",
+) {
+  const columns: Message[] = [
     "Tracking reference",
     "Status",
     "Failed attempts",
@@ -29,7 +35,7 @@ export function manifest(rows: Order[], addresses: boolean) {
   const body = rows.map((o) => {
     const values = [
       o.reference,
-      labels[o.status],
+      translate(language, labels[o.status]),
       String(o.delivery_attempts),
       new Date(o.created_at).toISOString(),
       new Date(o.updated_at).toISOString(),
@@ -40,7 +46,9 @@ export function manifest(rows: Order[], addresses: boolean) {
   });
   return (
     "\uFEFF" +
-    [columns, ...body].map((row) => row.map(csvCell).join(",")).join("\r\n") +
+    [columns.map((key) => translate(language, key)), ...body]
+      .map((row) => row.map(csvCell).join(","))
+      .join("\r\n") +
     "\r\n"
   );
 }

@@ -31,7 +31,9 @@
       padding-inline: clamp(1rem, 2.4vw, 2rem);
       border-bottom: 1px solid var(--line);
     }
-    .header-line { min-height: 74px; justify-content: space-between; padding-block: 0.65rem; }
+    .header-line { flex-wrap: wrap; min-height: 74px; justify-content: space-between; padding-block: 0.65rem; }
+    #language { width: auto; }
+    [role="tablist"] { overflow-x: auto; }
     .brand { font-size: clamp(1.5rem, 4vw, 2.4rem); letter-spacing: -0.045em; font-weight: 750; }
     .actor { display: flex; align-items: center; gap: 0.9rem; }
     .actor input { width: min(20vw, 18rem); min-width: 9rem; }
@@ -144,6 +146,7 @@
   <header>
     <div class="header-line">
       <span class="brand">CourierTrack</span>
+      <select id="language" aria-label="Language"><option value="az">Azərbaycanca</option><option value="en" selected>English</option><option value="ru">Русский</option></select>
       <label class="actor">X-Actor <input id="actor" value="dispatcher-ui" autocomplete="off"></label>
     </div>
     <div role="tablist" aria-label="CourierTrack views">
@@ -234,7 +237,109 @@
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const errorBanner = byId("error");
     const statusMessage = byId("status-message");
-    const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+    // The standalone teaching page can run directly from FastAPI without the React build.
+    const translations = {
+      "Language": {"az":"Dil","ru":"Язык"},
+      "Orders": {"az":"Sifarişlər","ru":"Заказы"},
+      "Couriers": {"az":"Kuryerlər","ru":"Курьеры"},
+      "Track parcel": {"az":"Bağlamanı izlə","ru":"Отследить посылку"},
+      "Assigned": {"az":"Təyin edilib","ru":"Курьер назначен"},
+      "Picked up": {"az":"Təhvil alınıb","ru":"Забрано"},
+      "In transit": {"az":"Yoldadır","ru":"В пути"},
+      "Delivered": {"az":"Çatdırılıb","ru":"Доставлено"},
+      "Failed": {"az":"Çatdırılmadı","ru":"Не доставлено"},
+      "Cancelled": {"az":"Ləğv edilib","ru":"Отменено"},
+      "Status": {"az":"Status","ru":"Статус"},
+      "Courier": {"az":"Kuryer","ru":"Курьер"},
+      "Loading orders…": {"az":"Sifarişlər yüklənir…","ru":"Загружаем заказы…"},
+      "No orders yet.": {"az":"Hələ sifariş yoxdur.","ru":"Заказов пока нет."},
+      "Reference": {"az":"Kod","ru":"Код"},
+      "Loading couriers…": {"az":"Kuryerlər yüklənir…","ru":"Загружаем курьеров…"},
+      "Name": {"az":"Ad","ru":"Имя"},
+      "Phone": {"az":"Telefon","ru":"Телефон"},
+      "Active": {"az":"Aktiv","ru":"Активен"},
+      "Inactive": {"az":"Qeyri-aktiv","ru":"Неактивен"},
+      "Deactivate": {"az":"Deaktiv et","ru":"Деактивировать"},
+      "Activate": {"az":"Aktiv et","ru":"Активировать"},
+      "Created": {"az":"Yaradıldı","ru":"Создано"},
+      "Recipient name": {"az":"Alıcının adı","ru":"Имя получателя"},
+      "Pickup address": {"az":"Götürmə ünvanı","ru":"Адрес отправления"},
+      "Create order": {"az":"Sifariş yarat","ru":"Создать заказ"},
+      "Mark delivered": {"az":"Çatdırılmanı təsdiqlə","ru":"Подтвердить доставку"},
+      "Cancel order": {"az":"Sifarişi ləğv et","ru":"Отменить заказ"},
+      "updated.": {"az":"yeniləndi.","ru":"обновлено."},
+      "failed": {"az":"çatdırılmadı","ru":"не доставлено"},
+      "Tracking reference": {"az":"İzləmə kodu","ru":"Код отслеживания"},
+      "Public tracking": {"az":"Açıq izləmə","ru":"Отслеживание"},
+      "Drop-off address": {"az":"Çatdırılma ünvanı","ru":"Адрес доставки"},
+      "Order list": {"az":"Sifariş siyahısı","ru":"Список заказов"},
+      "Refresh orders": {"az":"Sifarişləri yenilə","ru":"Обновить заказы"},
+      "Attempts": {"az":"Cəhdlər","ru":"Попытки"},
+      "Version": {"az":"Versiya","ru":"Версия"},
+      "Actions": {"az":"Əməliyyatlar","ru":"Действия"},
+      "Create courier": {"az":"Kuryer yarat","ru":"Создать курьера"},
+      "Courier list": {"az":"Kuryer siyahısı","ru":"Список курьеров"},
+      "Refresh couriers": {"az":"Kuryerləri yenilə","ru":"Обновить курьеров"},
+      "Track a parcel": {"az":"Bağlamanı izlə","ru":"Отследить посылку"},
+      "Tracking timeline": {"az":"İzləmə tarixçəsi","ru":"История отслеживания"},
+      "CourierTrack views": {"az":"CourierTrack bölmələri","ru":"Разделы CourierTrack"},
+      "Mark picked up": {"az":"Təhvil alındığını qeyd et","ru":"Отметить получение"},
+      "Mark in transit": {"az":"Yolda olduğunu qeyd et","ru":"Отметить в пути"},
+      "Record failure": {"az":"Uğursuz cəhdi qeyd et","ru":"Отметить неудачу"},
+      "Unassign": {"az":"Təyinatı ləğv et","ru":"Снять курьера"},
+      "Courier updated.": {"az":"Kuryer məlumatları yeniləndi.","ru":"Данные курьера обновлены."},
+      "No couriers yet.": {"az":"Hələ kuryer yoxdur.","ru":"Курьеров пока нет."},
+      "Courier for": {"az":"Sifariş üçün kuryer","ru":"Курьер для заказа"},
+      "Select courier": {"az":"Kuryer seçin","ru":"Выберите курьера"},
+      "No active couriers": {"az":"Aktiv kuryer yoxdur","ru":"Нет активных курьеров"},
+      "Assign": {"az":"Təyin et","ru":"Назначить"},
+      "Select a courier before assigning this order.": {"az":"Əvvəlcə kuryer seçin.","ru":"Сначала выберите курьера."},
+      "Other transitions": {"az":"Digər keçidlər","ru":"Другие переходы"},
+      "Couriers could not be loaded.": {"az":"Kuryerlər yüklənmədi.","ru":"Не удалось загрузить курьеров."},
+      "Orders could not be loaded.": {"az":"Sifarişlər yüklənmədi.","ru":"Не удалось загрузить заказы."},
+      "Courier created.": {"az":"Kuryer yaradıldı.","ru":"Курьер создан."},
+      "Order created.": {"az":"Sifariş yaradıldı.","ru":"Заказ создан."},
+      "Tracking information loaded.": {"az":"İzləmə məlumatları yükləndi.","ru":"Данные отслеживания загружены."},
+      "Enter a tracking reference.": {"az":"İzləmə kodunu daxil edin.","ru":"Введите код отслеживания."},
+      "Order": {"az":"Sifariş","ru":"Заказ"},
+      "The request failed.": {"az":"Sorğu alınmadı.","ru":"Ошибка запроса."},
+      "The server returned an invalid response.": {"az":"Server yanlış cavab qaytardı.","ru":"Сервер вернул некорректный ответ."},
+    };
+    const picker = byId("language");
+    let language = "en";
+    try {
+      const saved = localStorage.getItem("ct.language");
+      if (saved === "ru" || saved === "az") language = saved;
+    } catch { /* Storage is optional. */ }
+    picker.value = language;
+    const t = (key) => translations[key]?.[language] ?? key;
+    // Capture only the original labels, before customer and courier data arrive.
+    const labels = [];
+    for (const el of document.querySelectorAll("h1, h2, th, button, .field, .empty")) {
+      const text = el.firstChild;
+      if (text?.nodeType === Node.TEXT_NODE) labels.push([text, text.data.trim()]);
+    }
+    function applyLanguage() {
+      document.documentElement.lang = language;
+      picker.setAttribute("aria-label", t("Language"));
+      document.querySelector('[role="tablist"]').setAttribute("aria-label", t("CourierTrack views"));
+      byId("tracking-events").setAttribute("aria-label", t("Tracking timeline"));
+      for (const [text, key] of labels) text.data = t(key);
+    }
+    applyLanguage();
+    let lastResult;
+    picker.addEventListener("change", () => {
+      language = picker.value;
+      try { localStorage.setItem("ct.language", language); } catch { /* This tab only. */ }
+      applyLanguage();
+      const selections = Array.from(document.querySelectorAll("#order-rows select"), el => el.value);
+      renderOrders();
+      document.querySelectorAll("#order-rows select").forEach((el, i) => { el.value = selections[i] || ""; });
+      renderCouriers();
+      if (lastResult && !byId("tracking-result").hidden) renderTracking(lastResult);
+      setMessage(statusMessage);
+      setMessage(errorBanner);
+    });
 
     const statusLabels = {
       CREATED: "Created", ASSIGNED: "Assigned", PICKED_UP: "Picked up",
@@ -262,20 +367,20 @@
     }
 
     function setStatus(node, status) {
-      node.textContent = statusLabels[status] ?? status;
+      node.textContent = t(statusLabels[status] ?? status);
       node.dataset.tone = status === "FAILED" ? "failed" :
         ["ASSIGNED", "PICKED_UP", "IN_TRANSIT", "DELIVERED"].includes(status) ? "active" : "neutral";
     }
 
     function button(label, handler, kind = "secondary") {
-      const action = element("button", label, "button " + kind);
+      const action = element("button", t(label), "button " + kind);
       action.type = "button";
       action.addEventListener("click", () => run(handler, action));
       return action;
     }
 
     function setMessage(node, text = "") {
-      node.textContent = text;
+      node.textContent = t(text);
       node.hidden = text === "";
     }
 
@@ -290,7 +395,7 @@
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         const problem = data?.error;
-        const message = problem?.message ?? ("Request failed with HTTP " + response.status + ".");
+        const message = language !== "en" ? t("The request failed.") : problem?.message ?? ("Request failed with HTTP " + response.status + ".");
         throw new Error(problem?.code ? problem.code + " — " + message : message);
       }
       if (data === null) throw new Error("The server returned an invalid response.");
@@ -315,7 +420,7 @@
 
     function showTableMessage(tbody, headingCount, message) {
       const row = element("tr");
-      const cell = element("td", message, "empty");
+      const cell = element("td", t(message), "empty");
       cell.colSpan = headingCount;
       row.append(cell);
       tbody.replaceChildren(row);
@@ -335,7 +440,7 @@
     function renderCouriers() {
       replaceRows(byId("courier-rows"), couriers, (courier) => {
         const row = element("tr");
-        const indicator = element("span", courier.is_active ? "Active" : "Inactive", "status");
+        const indicator = element("span", t(courier.is_active ? "Active" : "Inactive"), "status");
         if (courier.is_active) indicator.dataset.tone = "active";
         const status = element("td");
         status.append(indicator);
@@ -359,8 +464,8 @@
       const controls = element("div", undefined, "actions");
       if (order.status === "CREATED") {
         const courierSelect = element("select");
-        courierSelect.setAttribute("aria-label", "Courier for " + order.reference);
-        const placeholder = element("option", activeCouriers.length ? "Select courier" : "No active couriers");
+        courierSelect.setAttribute("aria-label", t("Courier for") + " " + order.reference);
+        const placeholder = element("option", t(activeCouriers.length ? "Select courier" : "No active couriers"));
         placeholder.value = "";
         courierSelect.append(placeholder);
         for (const courier of activeCouriers) {
@@ -382,7 +487,7 @@
       const quick = quickActions[order.status] ?? [];
       const otherActions = element("details", undefined, "other-actions");
       const otherControls = element("div", undefined, "actions");
-      otherActions.append(element("summary", "Other transitions"), otherControls);
+      otherActions.append(element("summary", t("Other transitions")), otherControls);
       // Quick actions are shortcuts. The engine validates every transition.
       for (const [status, label] of statusActions) {
         const destination = quick.includes(status) ? controls : otherControls;
@@ -416,7 +521,7 @@
       const updated = await request("/orders/" + encodeURIComponent(order.id) + "/" + action, "POST", payload);
       patchRecord(orders, updated);
       renderOrders();
-      setMessage(statusMessage, "Order " + updated.reference + " updated.");
+      setMessage(statusMessage, t("Order") + " " + updated.reference + " " + t("updated."));
       byId("refresh-orders").focus();
     }
 
@@ -468,12 +573,14 @@
     }, "Order created.");
 
     function renderTracking(result) {
+      lastResult = result;
+      const dateFormatter = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
       byId("tracking-reference").textContent = result.reference;
       setStatus(byId("tracking-status"), result.status);
       const events = result.events.map((event) => {
         const item = element("li");
-        const destination = statusLabels[event.to_status] ?? event.to_status;
-        const origin = statusLabels[event.from_status] ?? event.from_status;
+        const destination = t(statusLabels[event.to_status] ?? event.to_status);
+        const origin = t(statusLabels[event.from_status] ?? event.from_status);
         item.append(element("strong", origin ? origin + " → " + destination : destination));
         const at = new Date(event.at);
         const time = element("time", Number.isNaN(at.getTime()) ? event.at : dateFormatter.format(at));

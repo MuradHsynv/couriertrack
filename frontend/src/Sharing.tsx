@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LocateFixed } from "lucide-react";
@@ -14,6 +15,7 @@ export type PositionUpdate = {
 };
 const key = ["shift"];
 export default function Sharing() {
+  const { t, language } = useTranslation();
   const client = useQueryClient();
   const shift = useQuery({
     queryKey: key,
@@ -34,7 +36,7 @@ export default function Sharing() {
     mutationFn: (sid: string) => api("/shifts/" + sid, "DELETE"),
     onSuccess: () => {
       client.setQueryData(key, null);
-      setMessage("Shift ended. Location removed.");
+      setMessage(t("Shift ended. Location removed."));
     },
   });
   useEffect(() => {
@@ -47,13 +49,15 @@ export default function Sharing() {
     const report = () => {
       if (!active) return;
       if (document.hidden) {
-        setMessage("Sharing paused while the page is hidden.");
+        setMessage(t("Sharing paused while the page is hidden."));
         schedule();
         return;
       }
       if (!navigator.geolocation) {
         setMessage(
-          "Location is unavailable. Use HTTPS and check browser permissions.",
+          t(
+            "Location is unavailable. Use HTTPS and check browser permissions.",
+          ),
         );
         setEnabled(false);
         return;
@@ -77,8 +81,9 @@ export default function Sharing() {
             );
             if (active) {
               setMessage(
-                "Location shared · " +
-                  new Date(sample.sampled_at!).toLocaleTimeString() +
+                t("Location shared ·") +
+                  " " +
+                  new Date(sample.sampled_at!).toLocaleTimeString(language) +
                   " · ±" +
                   Math.round(sample.accuracy ?? 0) +
                   " m",
@@ -93,10 +98,10 @@ export default function Sharing() {
             ) {
               setEnabled(false);
               void shift.refetch();
-              setMessage("Sharing stopped. Check your session.");
+              setMessage(t("Sharing stopped. Check your session."));
               return;
             }
-            setMessage("Update failed. Retrying in 20 seconds.");
+            setMessage(t("Update failed. Retrying in 20 seconds."));
             schedule();
           }
         },
@@ -105,10 +110,12 @@ export default function Sharing() {
           if (err.code === 1) {
             setEnabled(false);
             setMessage(
-              "Permission denied. Enable location in browser settings to share.",
+              t(
+                "Permission denied. Enable location in browser settings to share.",
+              ),
             );
           } else {
-            setMessage("GPS unavailable. Retrying in 20 seconds.");
+            setMessage(t("GPS unavailable. Retrying in 20 seconds."));
             schedule();
           }
         },
@@ -120,17 +127,19 @@ export default function Sharing() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [enabled, id]);
+  }, [enabled, id, t, language]);
   return (
     <section className="panel stopCard">
       <div className="flex gap-2 items-center">
         <LocateFixed size={19} />
-        <strong>{id ? "On shift" : "Off shift"}</strong>
+        <strong>{id ? t("On shift") : t("Off shift")}</strong>
       </div>
       <p className="muted my-3 text-sm">
         {id
-          ? "Share your latest GPS position with dispatch while this page is visible. End the shift to delete it."
-          : "Starting a shift does not activate GPS. Sharing is optional."}
+          ? t(
+              "Share your latest GPS position with dispatch while this page is visible. End the shift to delete it.",
+            )
+          : t("Starting a shift does not activate GPS. Sharing is optional.")}
       </p>
       <Failure
         error={shift.error ?? start.error ?? stop.error}
@@ -150,7 +159,7 @@ export default function Sharing() {
           disabled={start.isPending || shift.isPending || !!shift.error}
           onClick={() => start.mutate()}
         >
-          Start shift
+          {t("Start shift")}
         </button>
       ) : (
         <div className="flex gap-2 flex-wrap">
@@ -159,22 +168,22 @@ export default function Sharing() {
               className="primary"
               disabled={stop.isPending}
               onClick={() => {
-                setMessage("Requesting GPS…");
+                setMessage(t("Requesting GPS…"));
                 setEnabled(true);
               }}
             >
-              Share location
+              {t("Share location")}
             </button>
           )}
           <button
             disabled={stop.isPending}
             onClick={() => {
               setEnabled(false);
-              setMessage("Sharing stopped on this device. Ending shift…");
+              setMessage(t("Sharing stopped on this device. Ending shift…"));
               stop.mutate(id);
             }}
           >
-            End shift
+            {t("End shift")}
           </button>
         </div>
       )}

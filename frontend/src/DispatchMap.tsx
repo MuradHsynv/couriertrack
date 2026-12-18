@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import L from "leaflet";
@@ -38,7 +39,7 @@ const pinIcon = (kind: Kind, selected: boolean, preview = false) =>
     iconSize: [28, 36],
     iconAnchor: [14, 36],
   });
-const labelsForStop = { pickup: "Pickup", dropoff: "Destination" };
+const labelsForStop = { pickup: "Pickup", dropoff: "Destination" } as const;
 function fit(map: L.Map, pins: Stop[]) {
   if (!pins.length) map.setView(start, 12);
   else
@@ -50,6 +51,7 @@ function fit(map: L.Map, pins: Stop[]) {
 }
 
 export default function DispatchMap() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState(clearFilters);
   const [page, setPage] = useState(1);
   const [term, setTerm] = useState("");
@@ -115,7 +117,7 @@ export default function DispatchMap() {
     onSuccess: async (_, args) => {
       await refresh();
       setDraft(undefined);
-      setNotice(labelsForStop[args.type] + " saved.");
+      setNotice(t(labelsForStop[args.type]) + " " + t("saved."));
     },
   });
   function reset() {
@@ -147,6 +149,7 @@ export default function DispatchMap() {
   useEffect(() => {
     const host = canvas.current!;
     const instance = L.map(host, {
+      zoomControl: false,
       worldCopyJump: true,
       attributionControl: true,
     }).setView(start, 12);
@@ -173,6 +176,16 @@ export default function DispatchMap() {
       map.current = null;
     };
   }, [reload]);
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    const zoom = L.control
+      .zoom({ zoomInTitle: t("Zoom in"), zoomOutTitle: t("Zoom out") })
+      .addTo(instance);
+    return () => {
+      zoom.remove();
+    };
+  }, [reload, t]);
   const firstFit = useRef("");
   useEffect(() => {
     if (map.current && points.data && firstFit.current !== path + reload) {
@@ -188,7 +201,7 @@ export default function DispatchMap() {
       if (!item) continue;
       for (const pin of stops) {
         const active = id === selected?.id && kind === pin.kind;
-        const title = item.reference + " · " + labelsForStop[pin.kind];
+        const title = item.reference + " · " + t(labelsForStop[pin.kind]);
         L.marker(coords(pin), {
           icon: pinIcon(pin.kind, active),
           title,
@@ -202,7 +215,7 @@ export default function DispatchMap() {
     return () => {
       layer.remove();
     };
-  }, [points.data, rows, selected?.id, kind, reload]);
+  }, [points.data, rows, selected?.id, kind, reload, t]);
   useEffect(() => {
     const instance = map.current!;
     if (!editable || save.isPending) return;
@@ -233,14 +246,14 @@ export default function DispatchMap() {
       return;
     const preview = L.marker([+draft.lat, +draft.lng], {
       icon: pinIcon(kind, true, true),
-      alt: "Unsaved location",
+      alt: t("Unsaved location"),
       interactive: false,
       zIndexOffset: 900,
     }).addTo(map.current!);
     return () => {
       preview.remove();
     };
-  }, [draft, kind, key, reload]);
+  }, [draft, kind, key, reload, t]);
   function focus(row: Order, k: Kind) {
     choose(row.id, k);
     const stop = points.data?.[row.id]?.find((s) => s.kind === k);
@@ -250,12 +263,12 @@ export default function DispatchMap() {
   return (
     <>
       <Title
-        name="Dispatch map"
-        description="Verify pickup and delivery locations before dispatch."
+        name={t("Dispatch map")}
+        description={t("Verify pickup and delivery locations before dispatch.")}
         action={
           <button onClick={() => fit(map.current!, pins)}>
             <Scan />
-            Fit pins
+            {t("Fit pins")}
           </button>
         }
       />
@@ -264,30 +277,30 @@ export default function DispatchMap() {
           <Search />
           <input
             type="search"
-            aria-label="Search reference or recipient"
-            placeholder="Search reference or recipient"
+            aria-label={t("Search reference or recipient")}
+            placeholder={t("Code or recipient")}
             value={term}
             onChange={(e) => setTerm(e.target.value)}
           />
         </label>
         <select
-          aria-label="Status"
+          aria-label={t("Status")}
           value={filters.status}
           onChange={(e) => filter({ status: e.target.value })}
         >
-          <option value="">All statuses</option>
+          <option value="">{t("All statuses")}</option>
           {Object.entries(labels).map(([key, text]) => (
             <option key={key} value={key}>
-              {text}
+              {t(text)}
             </option>
           ))}
         </select>
         <select
-          aria-label="Courier"
+          aria-label={t("Courier")}
           value={filters.courier_id}
           onChange={(e) => filter({ courier_id: e.target.value })}
         >
-          <option value="">All couriers</option>
+          <option value="">{t("All couriers")}</option>
           {couriers.data?.map((c) => (
             <option value={c.id} key={c.id}>
               {c.name}
@@ -308,8 +321,10 @@ export default function DispatchMap() {
       {(!provider || tileError) && (
         <div role="status" className="failure">
           {provider
-            ? "Map tiles unavailable. Enter coordinates manually."
-            : "Set an HTTPS map provider and attribution to see streets. Manual entry remains available."}
+            ? t("Map tiles unavailable. Enter coordinates manually.")
+            : t(
+                "Set an HTTPS map provider and attribution to see streets. Manual entry remains available.",
+              )}
           {provider && (
             <button
               onClick={() => {
@@ -317,7 +332,7 @@ export default function DispatchMap() {
                 setReload((n) => n + 1);
               }}
             >
-              Reload tiles
+              {t("Reload tiles")}
             </button>
           )}
         </div>
@@ -332,17 +347,17 @@ export default function DispatchMap() {
         <div
           className="mapCanvas"
           ref={canvas}
-          aria-label="Delivery locations"
+          aria-label={t("Delivery locations")}
         />
         <section className="panel editPin">
           {orders.isPending ? (
-            <Empty>Loading orders…</Empty>
+            <Empty>{t("Loading orders…")}</Empty>
           ) : !selected ? (
-            <Empty>No matching orders.</Empty>
+            <Empty>{t("No matching orders.")}</Empty>
           ) : (
             <>
               <label>
-                Selected order
+                {t("Selected order")}
                 <select
                   value={selected.id}
                   disabled={save.isPending}
@@ -371,12 +386,12 @@ export default function DispatchMap() {
                     onClick={() => focus(selected, k)}
                   >
                     <MapPin />
-                    {labelsForStop[k]}
+                    {t(labelsForStop[k])}
                   </button>
                 ))}
               </div>
               <div>
-                <span className="muted">Street address</span>
+                <span className="muted">{t("Street address")}</span>
                 <p>
                   {kind === "pickup"
                     ? selected.pickup_address
@@ -393,7 +408,7 @@ export default function DispatchMap() {
                 <div className="segments">
                   {(["lat", "lng"] as const).map((field) => (
                     <label key={field}>
-                      {field === "lat" ? "Latitude" : "Longitude"}
+                      {field === "lat" ? t("Latitude") : t("Longitude")}
                       <input
                         type="number"
                         required
@@ -412,10 +427,12 @@ export default function DispatchMap() {
                 </div>
                 <p className="muted">
                   {points.isLoading
-                    ? "Loading pins…"
+                    ? t("Loading pins…")
                     : editable
-                      ? "Click the map or enter coordinates. Save to confirm."
-                      : "This location is read-only."}
+                      ? t(
+                          "Click the map or enter coordinates. Save to confirm.",
+                        )
+                      : t("This location is read-only.")}
                 </p>
                 <Failure
                   error={save.error}
@@ -434,10 +451,10 @@ export default function DispatchMap() {
                     className="primary"
                     disabled={!editable || save.isPending || draft?.key !== key}
                   >
-                    Save pin
+                    {t("Save pin")}
                   </button>
                   <button type="button" onClick={() => setDetail(selected.id)}>
-                    Open order
+                    {t("Open order")}
                   </button>
                 </div>
               </form>
@@ -447,9 +464,12 @@ export default function DispatchMap() {
       </div>
       <div className="legend">
         <i />
-        Pickup
+        {t("Pickup")}
         <i />
-        Destination<span>{pins.length} saved pins on this page</span>
+        {t("Destination")}
+        <span>
+          {pins.length} {t("saved pins on this page")}
+        </span>
       </div>
       {orders.data && (
         <Pager

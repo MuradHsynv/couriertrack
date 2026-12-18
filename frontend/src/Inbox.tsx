@@ -1,3 +1,5 @@
+import { dateText } from "./locale";
+import { useTranslation } from "./Language";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -8,7 +10,7 @@ import {
   MailCheck,
   MailWarning,
 } from "lucide-react";
-import { api, dateText, queryClient, type Status, type Page } from "./api";
+import { api, queryClient, type Status, type Page } from "./api";
 import { Details } from "./Details";
 import { Badge, Empty, Failure, Title } from "./ui";
 import "./inbox.css";
@@ -29,15 +31,16 @@ const actions = {
   DELIVERED: "Parcel delivered",
   FAILED: "Delivery attempt failed",
   CANCELLED: "Order cancelled",
-};
+} as const;
 const mailState = {
   queued: "Email queued",
   sending: "Sending email",
   sent: "Email accepted",
   dead: "Email failed",
-};
+} as const;
 
 export default function Inbox() {
+  const { t, language } = useTranslation();
   const [unread, setUnread] = useState(false);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string>();
@@ -64,8 +67,10 @@ export default function Inbox() {
   return (
     <>
       <Title
-        name="Notifications"
-        description="Delivery updates for your team. Read status is personal."
+        name={t("Notifications")}
+        description={t(
+          "Delivery updates for your team. Read status is personal.",
+        )}
       />
       {notice && (
         <p className="success" role="status">
@@ -73,7 +78,11 @@ export default function Inbox() {
         </p>
       )}
       <section className="panel inbox">
-        <div className="switchInbox" role="group" aria-label="Show updates">
+        <div
+          className="switchInbox"
+          role="group"
+          aria-label={t("Show updates")}
+        >
           {[false, true].map((value) => (
             <button
               key={String(value)}
@@ -83,7 +92,7 @@ export default function Inbox() {
                 setOffset(0);
               }}
             >
-              {value ? "Unread" : "All updates"}
+              {value ? t("Unread") : t("All updates")}
             </button>
           ))}
         </div>
@@ -91,16 +100,16 @@ export default function Inbox() {
         <Failure error={mark.error} />
         {inbox.isPending && (
           <p role="status" className="skeleton">
-            Loading updates…
+            {t("Loading updates…")}
           </p>
         )}
         {inbox.data?.length === 0 && (
           <Empty>
             {offset
-              ? "No older updates."
+              ? t("No older updates.")
               : unread
-                ? "You're all caught up."
-                : "New order activity will appear here."}
+                ? t("You're all caught up.")
+                : t("New order activity will appear here.")}
           </Empty>
         )}
         <ul>
@@ -117,35 +126,38 @@ export default function Inbox() {
                   <Icon size={20} />
                 </span>
                 <div className="message">
-                  <strong>{actions[item.status]}</strong>
+                  <strong>{t(actions[item.status])}</strong>
                   <div className="muted">
-                    Update #{item.event_id} ·{" "}
-                    <time dateTime={item.at}>{dateText(item.at)}</time>
+                    {t("Update #")}
+                    {item.event_id} ·{" "}
+                    <time dateTime={item.at}>
+                      {dateText(item.at, language)}
+                    </time>
                   </div>
                 </div>
                 <Badge status={item.status} />
                 <span
                   className={item.state === "dead" ? "mailFailed" : "muted"}
                 >
-                  {mailState[item.state]}
+                  {t(mailState[item.state])}
                 </span>
                 <div className="noticeActions">
                   <button
                     className="link"
                     onClick={() => setSelected(item.order_id)}
                   >
-                    View order
+                    {t("View order")}
                   </button>
                   {item.read ? (
                     <span className="muted">
-                      <Check size={16} /> Read
+                      <Check size={16} /> {t("Read")}
                     </span>
                   ) : (
                     <button
                       disabled={mark.isPending}
                       onClick={() => mark.mutate(item.event_id)}
                     >
-                      Mark read
+                      {t("Mark read")}
                     </button>
                   )}
                 </div>
@@ -159,19 +171,23 @@ export default function Inbox() {
               disabled={!offset || inbox.isPending}
               onClick={() => setOffset(offset - 25)}
             >
-              <ArrowLeft /> Newer
+              <ArrowLeft /> {t("Newer")}
             </button>
-            <span>Page {offset / 25 + 1}</span>
+            <span>
+              {t("Page")} {offset / 25 + 1}
+            </span>
             <button
               disabled={inbox.data?.length !== 25}
               onClick={() => setOffset(offset + 25)}
             >
-              Older <ArrowRight />
+              {t("Older")} <ArrowRight />
             </button>
           </footer>
         )}
       </section>
-      {selected && limits.isPending && <p role="status">Opening order…</p>}
+      {selected && limits.isPending && (
+        <p role="status">{t("Opening order…")}</p>
+      )}
       {selected && (
         <Failure error={limits.error} retry={() => void limits.refetch()} />
       )}

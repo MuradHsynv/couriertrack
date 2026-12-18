@@ -1,3 +1,4 @@
+import { useTranslation, LanguagePicker, LanguageProvider } from "./Language";
 import { lazy, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -31,6 +32,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./style.css";
 import "./dispatch.css";
 import "./select.css";
+import "./language.css";
 
 const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));
@@ -47,6 +49,7 @@ const commonPages = [
   ["/tracking", "Track parcel", Package, Tracking],
 ] as const;
 function Workspace({ user }: { user: Profile | null }) {
+  const { t } = useTranslation();
   const staffPages =
     user && user.role !== "courier"
       ? [
@@ -73,7 +76,7 @@ function Workspace({ user }: { user: Profile | null }) {
   const active = pages.find(([path]) => path === pathname);
   if (user?.role === "courier")
     return (
-      <Suspense fallback={<p role="status">Loading deliveries…</p>}>
+      <Suspense fallback={<p role="status">{t("Loading deliveries…")}</p>}>
         <CourierMobile user={user} />
       </Suspense>
     );
@@ -91,7 +94,7 @@ function Workspace({ user }: { user: Profile | null }) {
     >
       {open && (
         <button
-          aria-label="Dismiss navigation"
+          aria-label={t("Dismiss navigation")}
           className="scrim"
           onClick={() => setOpen(false)}
         />
@@ -102,7 +105,7 @@ function Workspace({ user }: { user: Profile | null }) {
           <span>CourierTrack</span>
           <button
             className="icon closeNav"
-            aria-label="Close navigation"
+            aria-label={t("Close navigation")}
             onClick={() => setOpen(false)}
           >
             <X />
@@ -113,12 +116,12 @@ function Workspace({ user }: { user: Profile | null }) {
             <NavLink
               key={path}
               to={path}
-              title={label}
-              aria-label={label}
+              title={t(label)}
+              aria-label={t(label)}
               onClick={() => setOpen(false)}
             >
               <Icon />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </NavLink>
           ))}
         </nav>
@@ -127,7 +130,9 @@ function Workspace({ user }: { user: Profile | null }) {
             <UserRound size={20} />
             <span>
               {user.login}
-              <small>{user.role}</small>
+              <small>
+                {user.role === "admin" ? t("Administrator") : t("Dispatcher")}
+              </small>
             </span>
             <Logout user={user} />
           </div>
@@ -135,7 +140,7 @@ function Workspace({ user }: { user: Profile | null }) {
         <button
           className="theme"
           role="switch"
-          aria-label="Dark mode"
+          aria-label={t("Dark mode")}
           aria-checked={dark}
           onClick={() => {
             setDark(!dark);
@@ -143,7 +148,7 @@ function Workspace({ user }: { user: Profile | null }) {
           }}
         >
           {dark ? <Sun /> : <Moon />}
-          <span>Dark mode</span>
+          <span>{t("Dark mode")}</span>
           <i />
         </button>
       </aside>
@@ -151,7 +156,7 @@ function Workspace({ user }: { user: Profile | null }) {
         <div className="toolbar">
           <button
             className="icon plain"
-            aria-label="Toggle navigation"
+            aria-label={t("Toggle navigation")}
             aria-controls="navigation"
             onClick={() =>
               matchMedia("(max-width: 800px)").matches
@@ -161,9 +166,10 @@ function Workspace({ user }: { user: Profile | null }) {
           >
             <Menu />
           </button>
-          <span>Dispatch</span>
+          <span>{t("Dispatch")}</span>
           <span>/</span>
-          <strong>{active?.[1]}</strong>
+          <strong>{active && t(active[1])}</strong>
+          <LanguagePicker />
           {user && (
             <div className="mobileLogout">
               <Logout user={user} />
@@ -171,7 +177,7 @@ function Workspace({ user }: { user: Profile | null }) {
           )}
         </div>
         <div className="content">
-          <Suspense fallback={<p role="status">Loading workspace…</p>}>
+          <Suspense fallback={<p role="status">{t("Loading workspace…")}</p>}>
             <Routes>
               {pages.map(([path, , , Screen]) => (
                 <Route key={path} path={path} element={<Screen />} />
@@ -185,6 +191,7 @@ function Workspace({ user }: { user: Profile | null }) {
   );
 }
 function App() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   if (pathname === "/track")
     return (
@@ -194,9 +201,10 @@ function App() {
             <ChevronsRight />
             CourierTrack
           </div>
-          <Link to="/orders">Staff workspace</Link>
+          <LanguagePicker />
+          <Link to="/orders">{t("Staff workspace")}</Link>
         </div>
-        <Suspense fallback={<p role="status">Loading tracking…</p>}>
+        <Suspense fallback={<p role="status">{t("Loading tracking…")}</p>}>
           <Tracking />
         </Suspense>
       </div>
@@ -210,7 +218,9 @@ function App() {
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
     <HashRouter>
-      <App />
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>
     </HashRouter>
   </QueryClientProvider>,
 );

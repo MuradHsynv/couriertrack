@@ -1,3 +1,4 @@
+import { useTranslation } from "./Language";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
@@ -6,6 +7,7 @@ import { Dialog, Empty, Failure, Title } from "./ui";
 import { NewCourier } from "./Create";
 
 export default function Couriers() {
+  const { t } = useTranslation();
   const query = useCouriers();
   const [adding, setAdding] = useState(false);
   const [target, setTarget] = useState<Courier>();
@@ -22,18 +24,20 @@ export default function Couriers() {
     onSuccess: async (c) => {
       await refresh();
       setTarget(undefined);
-      setNotice(c.name + (c.is_active ? " activated" : " deactivated"));
+      setNotice(
+        c.name + (c.is_active ? " " + t("activated") : " " + t("deactivated")),
+      );
     },
   });
   return (
     <>
       <Title
-        name="Couriers"
-        description="Manage your team and assignment availability."
+        name={t("Couriers")}
+        description={t("Manage your team and assignment availability.")}
         action={
           <button className="primary" onClick={() => setAdding(true)}>
             <Plus />
-            New courier
+            {t("New courier")}
           </button>
         }
       />
@@ -47,32 +51,32 @@ export default function Couriers() {
           <label className="search">
             <Search />
             <input
-              aria-label="Find a courier"
+              aria-label={t("Find a courier")}
               type="search"
-              placeholder="Find by name or phone"
+              placeholder={t("Find by name or phone")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
         </div>
         <Failure error={query.error} retry={() => void query.refetch()} />
-        {query.isPending && <Empty>Loading couriers…</Empty>}
-        {rows?.length === 0 && <Empty>No couriers found.</Empty>}
+        {query.isPending && <Empty>{t("Loading couriers…")}</Empty>}
+        {rows?.length === 0 && <Empty>{t("No couriers found.")}</Empty>}
         {!!rows?.length && (
           <table className="couriers">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Phone</th>
-                <th>Availability</th>
-                <th>Action</th>
+                <th>{t("Name")}</th>
+                <th>{t("Phone")}</th>
+                <th>{t("Availability")}</th>
+                <th>{t("Action")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}</td>
-                  <td data-label="Phone">{c.phone}</td>
+                  <td data-label={t("Phone")}>{c.phone}</td>
                   <td>
                     <span
                       className={
@@ -80,7 +84,7 @@ export default function Couriers() {
                       }
                     >
                       <i />
-                      {c.is_active ? "Active" : "Inactive"}
+                      {c.is_active ? t("Active") : t("Inactive")}
                     </span>
                   </td>
                   <td>
@@ -90,7 +94,7 @@ export default function Couriers() {
                         setTarget(c);
                       }}
                     >
-                      {c.is_active ? "Deactivate" : "Activate"}
+                      {c.is_active ? t("Deactivate") : t("Activate")}
                     </button>
                   </td>
                 </tr>
@@ -112,15 +116,17 @@ export default function Couriers() {
       {target && (
         <Dialog
           title={
-            (target.is_active ? "Deactivate " : "Activate ") + target.name + "?"
+            (target.is_active ? t("Deactivate") + " " : t("Activate") + " ") +
+            target.name +
+            "?"
           }
           close={() => setTarget(undefined)}
         >
           <div className="flow">
             <p>
               {target.is_active
-                ? "Only couriers without active orders can be deactivated."
-                : "This courier will be eligible for assignments."}
+                ? t("Only couriers without active orders can be deactivated.")
+                : t("This courier will be eligible for assignments.")}
             </p>
             <Failure error={update.error} />
             <button
@@ -128,7 +134,7 @@ export default function Couriers() {
               disabled={update.isPending}
               onClick={() => update.mutate(target)}
             >
-              Confirm
+              {t("Confirm")}
             </button>
           </div>
         </Dialog>
