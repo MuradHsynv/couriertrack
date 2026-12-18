@@ -169,3 +169,15 @@ jobs:
         run: docker compose logs --tail 80
       - if: always()
         run: docker compose down
+
+  notification-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: docker build -t couriertrack-notifications:ci services/notifications
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: couriertrack-notifications:ci
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
