@@ -46,8 +46,8 @@ database and validate the recovered state before switching traffic if the
 schema cannot be rolled back safely. The application role owns its schema and
 can migrate it. Split runtime and migration privileges before wider access.
 Provide a managed certificate and renewal, a reviewed map provider, private
-secret distribution, access monitoring, capacity tests and a scheduled
-location purge. Choose trusted proxy handling based on the actual hosting
+secret distribution, access monitoring and capacity tests. Verify the
+location cleanup heartbeat. Choose trusted proxy handling based on the actual hosting
 environment. Never add the local mailbox overlay here.
 
 ## Verification
