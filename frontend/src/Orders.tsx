@@ -21,6 +21,7 @@ import {
 import { Badge, Empty, Failure, Pager, Title } from "./ui";
 import { NewOrder } from "./Create";
 import { Details } from "./Details";
+import { ExportManifest } from "./ExportManifest";
 
 const tiles = [
   ["Total orders", "", Package],
@@ -61,10 +62,21 @@ export default function Orders() {
         name="Orders"
         description="Manage assignments and delivery progress."
         action={
-          <button className="primary" onClick={() => setModal("create")}>
-            <Plus />
-            New order
-          </button>
+          <div className="orderActions">
+            <ExportManifest
+              filters={filters}
+              total={data?.total ?? 0}
+              disabled={
+                result.isFetching ||
+                result.isError ||
+                filters.q !== search.trim()
+              }
+            />
+            <button className="primary" onClick={() => setModal("create")}>
+              <Plus />
+              New order
+            </button>
+          </div>
         }
       />
       <div className="metrics">
