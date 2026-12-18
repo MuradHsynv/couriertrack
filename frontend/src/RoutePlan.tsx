@@ -49,7 +49,12 @@ export default function RoutePlan({
       plan.stops.map((p) => [p.latitude, p.longitude] as L.LatLngTuple),
       { color: "#ce3d10", dashArray: "6 6", weight: 3, interactive: false },
     ).addTo(map.current);
-    map.current.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 16 });
+    // Avoid a delayed zoom callback if navigation removes the map.
+    map.current.fitBounds(line.getBounds(), {
+      padding: [40, 40],
+      maxZoom: 16,
+      animate: false,
+    });
     return () => {
       line.remove();
     };
