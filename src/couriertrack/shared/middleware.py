@@ -22,10 +22,15 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
             response.headers["X-Request-ID"] = req_id
+            response.headers["Cache-Control"] = "private, no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            # Log route templates only. Raw paths and queries may contain a public
+            # tracking capability, an order identifier or a customer's name.
+            route = request.scope.get("route")
             logger.info(
                 "http_request",
                 method=request.method,
-                path=request.url.path,
+                path=getattr(route, "path", "<unmatched>"),
                 status_code=response.status_code,
             )
             return response

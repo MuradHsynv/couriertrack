@@ -21,7 +21,14 @@ def _inject_request_context(
     return event_dict
 
 
+def _suppress_raw_access(record: logging.LogRecord) -> bool:
+    return False
+
+
 def configure_logging() -> None:
+    # RequestContextMiddleware provides a redacted access log. Uvicorn's
+    # duplicate access line includes the complete request target.
+    logging.getLogger("uvicorn.access").addFilter(_suppress_raw_access)
     log_level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
     logging.basicConfig(
         format="%(message)s",
