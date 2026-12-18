@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Copy, RefreshCw } from "lucide-react";
 import { api, ApiError, dateText, labels, type Status } from "./api";
 import { Badge, Failure, Title } from "./ui";
+import SavedParcels from "./SavedParcels";
 
 type PublicParcel = {
   reference: string;
@@ -132,6 +133,13 @@ export default function Tracking() {
             />
           )}
         </article>
+      )}
+      {!staff && (
+        <SavedParcels
+          key={reference}
+          code={result.error ? undefined : item?.reference}
+          url={publicLink}
+        />
       )}
     </section>
   );

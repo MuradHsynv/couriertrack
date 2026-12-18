@@ -357,6 +357,33 @@ h1 {
   background: transparent;
   border: 0;
 }
+.savedParcels {
+  margin: 20px 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.savedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+}
+.savedRow a {
+  font:
+    500 15px "IBM Plex Mono",
+    monospace;
+  color: var(--blue);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  padding: 10px 0;
+}
+.savedRow button {
+  border: 0;
+}
+.app .tracking article.panel {
+  border-radius: 0;
+}
 .app .parcelLink {
   display: inline-block;
   margin: 12px 0;
