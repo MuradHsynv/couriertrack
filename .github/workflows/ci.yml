@@ -165,6 +165,7 @@ jobs:
           docker compose down
           docker compose up -d --no-build --wait --wait-timeout 120
           python tests/compose_smoke.py
+          python tests/gateway_smoke.py
       - if: failure()
         run: docker compose logs --tail 80
       - if: always()
