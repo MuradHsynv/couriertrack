@@ -15,6 +15,7 @@ from couriertrack.shared.config import settings
 from couriertrack.shared.db import Base, get_db
 from couriertrack.shared.errors import AppError
 from couriertrack.shared.identity import LoginSession, Staff, digest
+from couriertrack.shared.remote import ROLE, call
 
 router = APIRouter(tags=["location"])
 
@@ -58,7 +59,13 @@ def my_session(request: Request, staff: Staff = Depends(current_staff)) -> str:
 
 def expire_points(db: Session) -> None:
     now = datetime.now(UTC)
-    db.execute(delete(LoginSession).where(LoginSession.expires <= now))
+    if ROLE == "location":
+        tokens = list(db.scalars(select(Shift.session_digest)))
+        if tokens:
+            live = call("identity", "/auth/internal/sessions", tokens)
+            db.execute(delete(Shift).where(Shift.session_digest.in_(set(tokens) - set(live))))
+    else:
+        db.execute(delete(LoginSession).where(LoginSession.expires <= now))
     cutoff = now - timedelta(seconds=settings.LOCATION_RETENTION_SECONDS)
     db.execute(
         update(Shift)
@@ -83,10 +90,14 @@ def start(
     db: Session = Depends(get_db),
 ) -> Snapshot:
     expire_points(db)
-    courier = db.get(Courier, staff.courier_id, with_for_update=True)
-    if courier is None or not courier.is_active:
+    if ROLE == "location":
+        enabled = bool(call("delivery", "/internal/v1/active", [str(staff.courier_id)]))
+    else:
+        courier = db.get(Courier, staff.courier_id, with_for_update=True)
+        enabled = courier is not None and courier.is_active
+    if not enabled:
         raise AppError("COURIER_INACTIVE", "You must be active to start a shift.", 409)
-    shift = Shift(courier_id=courier.id, session_digest=token, started_at=datetime.now(UTC))
+    shift = Shift(courier_id=staff.courier_id, session_digest=token, started_at=datetime.now(UTC))
     db.add(shift)
     try:
         db.flush()
@@ -116,12 +127,18 @@ def report(
     token: str = Depends(my_session),
     db: Session = Depends(get_db),
 ) -> Snapshot:
-    row = db.scalar(
-        select(Shift)
-        .join(Courier, Shift.courier_id == Courier.id)
-        .where(Shift.id == shift_id, Shift.session_digest == token, Courier.is_active.is_(True))
-        .with_for_update(of=Shift)
-    )
+    query = select(Shift).where(Shift.id == shift_id, Shift.session_digest == token)
+    if ROLE != "location":
+        query = query.join(Courier, Shift.courier_id == Courier.id).where(
+            Courier.is_active.is_(True)
+        )
+    row = db.scalar(query.with_for_update(of=Shift))
+    if (
+        ROLE == "location"
+        and row
+        and not call("delivery", "/internal/v1/active", [str(row.courier_id)])
+    ):
+        row = None
     if not row:
         raise AppError("SHIFT_CLOSED", "No active sharing session.", 404)
     now = datetime.now(UTC)
@@ -146,6 +163,12 @@ def locations(
     if staff.role not in {"admin", "dispatcher"}:
         raise AppError("FORBIDDEN", "Dispatcher access required.", 403)
     expire_points(db)
+    if ROLE == "location":
+        current = list(db.scalars(select(Shift).order_by(Shift.started_at.desc())))
+        active = set(call("delivery", "/internal/v1/active", [str(s.courier_id) for s in current]))
+        visible = [Snapshot.model_validate(s) for s in current if str(s.courier_id) in active]
+        db.commit()
+        return visible
     rows = db.scalars(
         select(Shift)
         .join(Courier, Shift.courier_id == Courier.id)

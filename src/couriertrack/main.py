@@ -50,7 +50,7 @@ def create_app() -> FastAPI:
         raise RuntimeError("Service deployments require authentication")
     if ROLE in {"combined", "identity"}:
         application.include_router(auth_router)
-    if ROLE == "combined":
+    if ROLE in {"combined", "location"}:
         application.include_router(shifts_router)
     if ROLE == "delivery":
         from couriertrack.service_contracts import router as contracts
