@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, RefreshCw } from "lucide-react";
-import { api, dateText, labels, type Status } from "./api";
+import { api, ApiError, dateText, labels, type Status } from "./api";
 import { Badge, Failure, Title } from "./ui";
 
 type PublicParcel = {
@@ -65,7 +65,13 @@ export default function Tracking() {
           {result.isFetching ? "Looking up…" : "Track parcel"}
         </button>
       </form>
-      <Failure error={result.error} retry={() => void result.refetch()} />
+      {result.error instanceof ApiError && result.error.status === 429 ? (
+        <p className="failure" role="alert">
+          Too many tracking requests. Wait a few seconds and try again.
+        </p>
+      ) : (
+        <Failure error={result.error} retry={() => void result.refetch()} />
+      )}
       {item && !result.error && (
         <article className="panel">
           <div className="flex items-center justify-between gap-3 flex-wrap">
