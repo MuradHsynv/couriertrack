@@ -17,6 +17,7 @@ import { Badge, Failure, Pager, Title, Empty } from "./ui";
 import { center, tiles, type Kind, type Stops, type Stop } from "./mapConfig";
 import "./map.css";
 import LiveLocations from "./LiveLocations";
+import RoutePlan from "./RoutePlan";
 
 const start = center(import.meta.env.VITE_MAP_CENTER);
 const provider = tiles(
@@ -294,6 +295,15 @@ export default function DispatchMap() {
           ))}
         </select>
       </div>
+      {points.data && rows && !error && (
+        <RoutePlan
+          map={map}
+          rows={rows}
+          points={points.data}
+          reload={reload}
+          focus={focus}
+        />
+      )}
       <Failure error={error} retry={() => void refresh()} />
       {(!provider || tileError) && (
         <div role="status" className="failure">
