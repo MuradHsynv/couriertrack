@@ -24,6 +24,36 @@ Compose command and build `mail-worker` as well for the optional development
 sink at http://localhost:18134. Run `down` with the same options to stop.
 Do not remove volumes or regenerate secrets on an existing deployment.
 
+## Present a week of Baku deliveries
+
+On a local development stack, run these from the repository root after startup.
+Preview rolls back the inserts, though PostgreSQL sequence numbers can advance.
+
+```text
+python deploy/services/presentation.py --preview
+python deploy/services/presentation.py --apply
+```
+
+This adds 48 fictional orders, eight couriers, pickup and drop-off pins, and
+six prior daily snapshots. Open Reports for today's totals. Search for
+`CT-BAK` in Orders to isolate the examples. Try these in order before editing.
+
+| Where | What to show |
+| --- | --- |
+| Orders | Assign `CT-BAK235` to an available courier. |
+| Dispatch map | Open Plan stop sequence for the ten active examples. Filter by courier if other orders take the count above ten. |
+| Orders | Open `CT-BAK239` to see the failure note and retry action. |
+| [Public tracking](http://localhost:18133/#/track?ref=CT-BAK252) | Show the failed attempt, return to transit and eventual delivery without signing in. |
+
+Pins are approximate, with no simulated live GPS. The latest update for each
+of the 12 recent examples goes to the development outbox. Use only the local
+mail sink for this demo. No staff accounts or sign-in settings change.
+
+The examples persist in the local database across restarts. Repeating the
+command preserves edits and skips existing snapshots. If reporting was down,
+rerun after recovery to fill missing days. The loader checks the development
+environment and service database names. It never runs during normal startup.
+
 ## Boundaries
 
 | Component | Routes and responsibilities | Owned state |
