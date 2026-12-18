@@ -1,0 +1,136 @@
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Package, LogOut } from "lucide-react";
+import { api, ApiError, queryClient } from "./api";
+import { Failure } from "./ui";
+import "./session.css";
+export type Profile = {
+  id: string;
+  role: "admin" | "dispatcher" | "courier";
+  login: string;
+  active: boolean;
+  courier_id: string | null;
+};
+const sessionKey = ["session"];
+
+function Login() {
+  const [error, setError] = useState<unknown>();
+  const [pending, setPending] = useState(false);
+  return (
+    <div className="app signIn">
+      <section className="panel">
+        <div className="brand">
+          <Package />
+          CourierTrack
+        </div>
+        <h1>Staff sign in</h1>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const fields = new FormData(form);
+            setPending(true);
+            setError(undefined);
+            try {
+              await api<Profile>("/auth/login", "POST", {
+                login: fields.get("login"),
+                password: fields.get("password"),
+              });
+              form.reset();
+              queryClient.clear();
+              window.location.reload();
+            } catch (err) {
+              setError(err);
+              setPending(false);
+            }
+          }}
+        >
+          <label>
+            Username
+            <input
+              required
+              maxLength={64}
+              minLength={3}
+              name="login"
+              autoComplete="username"
+              autoCapitalize="none"
+            />
+          </label>
+          <label>
+            Password
+            <input
+              required
+              maxLength={256}
+              type="password"
+              name="password"
+              autoComplete="current-password"
+            />
+          </label>
+          <Failure error={error} />
+          <button className="primary" disabled={pending}>
+            {pending ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+        <p className="muted">
+          For a password reset, contact your administrator.
+        </p>
+        <Link to="/track">Track a parcel without signing in</Link>
+      </section>
+    </div>
+  );
+}
+export function SessionGate({
+  children,
+}: {
+  children: (user: Profile | null) => ReactNode;
+}) {
+  const me = useQuery({
+    queryKey: sessionKey,
+    queryFn: () => api<Profile | null>("/auth/me"),
+    staleTime: 0,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: "always",
+    gcTime: 0,
+  });
+  if (me.isPending)
+    return (
+      <p className="empty" role="status">
+        Checking session…
+      </p>
+    );
+  if (me.error) {
+    if (me.error instanceof ApiError && me.error.status === 401)
+      return <Login />;
+    return <Failure error={me.error} retry={() => void me.refetch()} />;
+  }
+  return children(me.data);
+}
+export function Logout({ user }: { user: Profile }) {
+  const logout = useMutation({
+    mutationFn: () => api("/auth/logout", "POST"),
+    onSuccess: () => {
+      queryClient.clear();
+      window.location.replace("/#/orders");
+      window.location.reload();
+    },
+  });
+  return (
+    <>
+      <button
+        className="icon"
+        aria-label="Sign out"
+        title={"Sign out · " + user.login}
+        disabled={logout.isPending}
+        onClick={() => logout.mutate()}
+      >
+        <LogOut />
+      </button>
+      {logout.error && (
+        <p className="signoutError" role="alert">
+          Sign out failed. Please retry.
+        </p>
+      )}
+    </>
+  );
+}

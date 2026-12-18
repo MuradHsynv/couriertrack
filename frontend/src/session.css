@@ -1,0 +1,67 @@
+.signIn {
+  display: grid;
+  place-items: center;
+  background: var(--rail);
+  padding: 16px;
+}
+.signIn .panel {
+  width: min(430px, 100%);
+  padding: 30px;
+  box-shadow: var(--shadow);
+}
+.signIn .brand {
+  height: auto;
+  margin-bottom: 30px;
+  padding: 0;
+}
+.signIn h1 {
+  font-size: 28px;
+}
+.signIn form {
+  display: grid;
+  gap: 18px;
+  margin: 23px 0 16px;
+}
+.signIn p,
+.signIn a,
+.publicNav a {
+  font-size: 14px;
+}
+.signIn a,
+.publicNav a {
+  color: var(--blue);
+  font-weight: 600;
+  display: inline-block;
+  margin-top: 18px;
+}
+.publicNav {
+  display: flex;
+  align-items: center;
+  max-width: 720px;
+  margin: auto;
+  padding: 0 20px;
+  justify-content: space-between;
+}
+.publicNav a {
+  margin: 0;
+}
+.publicPortal .tracking {
+  padding: 0 18px;
+}
+.signoutError {
+  position: fixed;
+  top: 65px;
+  right: 15px;
+  background: var(--paper);
+  padding: 12px;
+  z-index: 10;
+  border: 1px solid var(--border);
+}
+@media (max-width: 480px) {
+  .toolbar > span {
+    display: none;
+  }
+  .signIn .panel {
+    padding: 20px;
+  }
+}

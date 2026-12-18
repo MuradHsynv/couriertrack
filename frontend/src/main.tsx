@@ -7,6 +7,7 @@ import {
   Route,
   Navigate,
   useLocation,
+  Link,
 } from "react-router-dom";
 import { QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import {
@@ -22,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { queryClient } from "./api";
+import { SessionGate, Logout, type Profile } from "./Session";
 import "@fontsource-variable/inter";
 import "./style.css";
 
@@ -35,7 +37,7 @@ const pages = [
   ["/map", "Dispatch map", MapPin, DispatchMap],
   ["/track", "Track parcel", Package, Tracking],
 ] as const;
-function Workspace() {
+function Workspace({ user }: { user: Profile | null }) {
   const [closed, setClosed] = useState(false);
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(
@@ -44,6 +46,21 @@ function Workspace() {
   const { pathname } = useLocation();
   const busy = useIsFetching();
   const active = pages.find(([path]) => path === pathname);
+  if (user?.role === "courier")
+    return (
+      <div className="app">
+        <div className="publicNav">
+          <div className="brand">
+            <Package />
+            CourierTrack
+          </div>
+          <Logout user={user} />
+        </div>
+        <p className="empty">
+          A courier account cannot open the dispatcher workspace.
+        </p>
+      </div>
+    );
   return (
     <div
       className={
@@ -134,6 +151,7 @@ function Workspace() {
           >
             <RefreshCw className={busy ? "animate-spin" : ""} />
           </button>
+          {user && <Logout user={user} />}
         </div>
         <div className="content">
           <Suspense fallback={<p role="status">Loading workspace…</p>}>
@@ -149,10 +167,33 @@ function Workspace() {
     </div>
   );
 }
+function App() {
+  const { pathname } = useLocation();
+  if (pathname === "/track")
+    return (
+      <div className="app publicPortal">
+        <div className="publicNav">
+          <div className="brand">
+            <Package />
+            CourierTrack
+          </div>
+          <Link to="/orders">Staff workspace</Link>
+        </div>
+        <Suspense fallback={<p role="status">Loading tracking…</p>}>
+          <Tracking />
+        </Suspense>
+      </div>
+    );
+  return (
+    <SessionGate>
+      {(user) => <Workspace key={user?.id ?? "demo"} user={user} />}
+    </SessionGate>
+  );
+}
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
     <HashRouter>
-      <Workspace />
+      <App />
     </HashRouter>
   </QueryClientProvider>,
 );

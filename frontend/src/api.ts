@@ -78,11 +78,17 @@ export async function api<T>(
   const response = await fetch("/api/v1" + path, {
     method,
     cache: "no-store",
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers:
+      method === "GET"
+        ? {}
+        : { "Content-Type": "application/json", "X-CT-Request": "1" },
     body: data ? JSON.stringify(data) : undefined,
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+      void queryClient.invalidateQueries({ queryKey: ["session"] });
+    }
     const json = await response.json().catch(() => null);
     const detail = json?.error?.details?.errors?.[0];
     throw new ApiError(
