@@ -53,24 +53,30 @@ Alternatively:
 make up
 ```
 
-The Docker Compose configuration exposes:
+Open [CourierTrack](http://localhost:8000) after the web service is healthy.
+Only the frontend binds a host port (loopback, configurable with `WEB_PORT`).
+Nginx serves the UI and proxies both existing API paths and the `/api/v1/`
+prefix. The API and PostgreSQL are private to the Compose network.
+For a database shell run `docker compose exec db psql -U courier couriertrack`
+with the configured user and database. Use a separate test database for host tests.
 
-- API: `http://localhost:8000`
-- PostgreSQL: `localhost:5432`
-
-The API container waits for the database health check before starting.
+Build independently with `docker compose build frontend` and
+`docker compose build api`. The API image contains the migration scripts.
+The local source app retains the original FastAPI-served demonstration page.
+See [upgrade and recovery notes](docs/progress/separate-docker-images.md).
 
 ### 4. Database migrations
 
 CourierTrack uses Alembic for database migrations.
 
-When the application starts through Docker Compose, the API container automatically runs:
+When PostgreSQL is healthy, the one-off Compose service `migrate` runs:
 
 ```bash
 alembic upgrade head
 ```
 
-The API starts only after migrations complete successfully.
+The API starts only after migrations complete successfully. Inspect failures with
+`docker compose logs migrate`. Rebuild after changing migration files.
 
 For local development outside Docker, migrations can also be applied manually:
 

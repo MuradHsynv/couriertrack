@@ -15,7 +15,7 @@ from couriertrack.shared.logging import configure_logging, get_logger
 from couriertrack.shared.middleware import RequestContextMiddleware
 from couriertrack.tracking.api import router as tracking_router
 from couriertrack.tracking.public_api import router as public_tracking_router
-from couriertrack.web.router import web_router
+from couriertrack.web.router import INDEX_HTML, web_router
 
 configure_logging()
 logger = get_logger("couriertrack.main")
@@ -43,7 +43,9 @@ def create_app() -> FastAPI:
     application.include_router(orders_router)
     application.include_router(public_tracking_router)
     application.include_router(tracking_router)
-    application.include_router(web_router)
+    # A source checkout retains the semester demo. The API image omits web assets.
+    if INDEX_HTML.is_file():
+        application.include_router(web_router)
 
     @application.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:

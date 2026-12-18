@@ -15,3 +15,6 @@ htmlcov
 docs
 tests
 *.md
+frontend
+**/node_modules
+src/couriertrack/web/index.html

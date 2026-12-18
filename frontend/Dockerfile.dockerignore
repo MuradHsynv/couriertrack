@@ -1,0 +1,4 @@
+**
+!frontend/default.conf
+!frontend/nginx.conf
+!src/couriertrack/web/index.html

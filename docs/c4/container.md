@@ -16,13 +16,15 @@ flowchart TB
         direction TB
         subgraph app["FastAPI Application Container - Python 3.12"]
             direction TB
-            web["web/<br/>Single-page HTML/CSS/JavaScript UI<br/>GET /"]
             orders["orders/<br/>Order creation, listing and details"]
             couriers["couriers/<br/>Courier registration and availability"]
             tracking["tracking/<br/>Status engine, immutable history and public tracking"]
             shared["shared/<br/>Configuration, SQLAlchemy session, dependency wiring, errors and logging"]
         end
+        web["Nginx frontend<br/>Static UI and same-origin proxy"]
+        migrate["One-off Alembic job<br/>API image"]
         db[("PostgreSQL 16<br/>couriers, orders, status_history")]
+        migrate -->|Upgrade before API starts| db
     end
 
     dispatcher -->|Browser UI / REST operations| web
@@ -50,7 +52,7 @@ flowchart TB
 The `ActiveOrderCounter` interface is declared in the Couriers module and implemented by the Orders repository. It is injected into the Couriers service to check active orders before courier deactivation.
 ## Architecture Rules
 
-1. **One FastAPI application:** `web/`, `orders/`, `couriers/`, `tracking/` and `shared/` run in the same application container. The web UI uses browser `fetch()` calls to REST endpoints rather than importing backend Python modules into JavaScript.
+1. **One transactional API:** Orders, couriers, tracking and shared infrastructure run together in FastAPI. Nginx serves the frontend separately and proxies browser requests.
 2. **Ports-only cross-module imports:** Domain modules communicate through interfaces declared in `*.ports.py` (for example `OrdersPort`, `CouriersPort`, `ActiveOrderCounter`, `HistoryPort` and `StatusEnginePort`), not another module's internal model/repository/service files.
 3. **Composition root:** `shared/dependencies.py` wires the concrete implementations to these interfaces.
 4. **Single status writer:** `tracking/engine.py` alone calls `OrdersPort.update_if_version()` to change order status; successful status changes and history inserts happen atomically.
@@ -60,9 +62,8 @@ The `ActiveOrderCounter` interface is declared in the Couriers module and implem
 
 ## Deployment and Scope Notes
 
-- Docker Compose defines an application service and PostgreSQL database service.
-- The lightweight UI is served directly by FastAPI at `GET /`; no Node or React build container is required.
-- The diagram is a **logical design view** based on the playbook. Module wiring, actual endpoint implementation and operational behavior require review against the merged code before the document is approved.
+- Compose runs the frontend, API and database, with a migration job before API startup.
+- Running FastAPI from a source checkout preserves the original lightweight UI at `GET /`.
 
 ## Reference
 
