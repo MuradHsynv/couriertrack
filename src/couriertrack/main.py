@@ -55,6 +55,10 @@ def create_app() -> FastAPI:
         application.include_router(shifts_router)
     if ROLE in {"combined", "notifications"}:
         application.include_router(inbox_router)
+    if ROLE == "reporting":
+        from couriertrack.reporting import router as reports
+
+        application.include_router(reports)
     if ROLE == "delivery":
         from couriertrack.service_contracts import router as contracts
 
