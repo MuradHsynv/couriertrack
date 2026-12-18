@@ -20,6 +20,7 @@ from couriertrack.shared.logging import configure_logging, get_logger
 from couriertrack.shared.middleware import RequestContextMiddleware
 from couriertrack.shared.remote import ROLE
 from couriertrack.tracking.api import router as tracking_router
+from couriertrack.tracking.notifications import inbox_router
 from couriertrack.tracking.notifications import router as notifications_router
 from couriertrack.tracking.public_api import router as public_tracking_router
 from couriertrack.web.router import INDEX_HTML, web_router
@@ -52,6 +53,8 @@ def create_app() -> FastAPI:
         application.include_router(auth_router)
     if ROLE in {"combined", "location"}:
         application.include_router(shifts_router)
+    if ROLE in {"combined", "notifications"}:
+        application.include_router(inbox_router)
     if ROLE == "delivery":
         from couriertrack.service_contracts import router as contracts
 

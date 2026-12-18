@@ -15,9 +15,11 @@ from couriertrack.shared.config import settings
 from couriertrack.shared.db import Base, get_db
 from couriertrack.shared.errors import AppError
 from couriertrack.shared.identity import Staff
+from couriertrack.shared.remote import ROLE, call, internal
 from couriertrack.tracking.history import NotificationJob, StatusHistory
 
 router = APIRouter(tags=["notifications"])
+inbox_router = APIRouter(tags=["inbox"])
 MAX_TRIES = 5
 
 
@@ -62,13 +64,61 @@ def worker(authorization: str = Header("")) -> None:
         raise AppError("FORBIDDEN", "Worker access required.", 403)
 
 
-@router.get("/notifications")
+@router.get("/internal/v1/events", dependencies=[Depends(internal)])
+def events(before: int | None = None, db: Session = Depends(get_db)) -> list[Notice]:
+    query = select(StatusHistory, NotificationJob.state).join(
+        NotificationJob, NotificationJob.event_id == StatusHistory.id
+    )
+    if before is not None:
+        query = query.where(StatusHistory.id < before)
+    return [
+        Notice(
+            event_id=e.id,
+            order_id=e.order_id,
+            status=e.to_status,
+            at=e.created_at,
+            state=state,
+            read=False,
+        )
+        for e, state in db.execute(query.order_by(StatusHistory.id.desc()).limit(100))
+    ]
+
+
+@inbox_router.get("/notifications")
 def inbox(
     offset: int = Query(0, ge=0),
     unread: bool = False,
     account: Staff = Depends(staff_only),
     db: Session = Depends(get_db),
 ) -> list[Notice]:
+    if ROLE == "notifications":
+        page: list[Notice] = []
+        path = "/internal/v1/events"
+        while len(page) < 25:
+            batch = [Notice.model_validate(row) for row in call("delivery", path)]
+            if not batch:
+                break
+            seen = set(
+                db.scalars(
+                    select(Seen.event_id).where(
+                        Seen.staff_id == account.id, Seen.event_id.in_([n.event_id for n in batch])
+                    )
+                )
+            )
+            for item in batch:
+                item.read = item.event_id in seen
+                if unread and item.read:
+                    continue
+                if offset:
+                    offset -= 1
+                else:
+                    page.append(item)
+                    if len(page) == 25:
+                        break
+            if len(batch) < 100:
+                break
+            path = f"/internal/v1/events?before={batch[-1].event_id}"
+        return page
     query = (
         select(StatusHistory, NotificationJob.state, Seen.staff_id)
         .join(NotificationJob, NotificationJob.event_id == StatusHistory.id)
@@ -92,11 +142,16 @@ def inbox(
     ]
 
 
-@router.post("/notifications/{event_id}/read")
+@inbox_router.post("/notifications/{event_id}/read")
 def mark_read(
     event_id: int, account: Staff = Depends(staff_only), db: Session = Depends(get_db)
 ) -> dict[str, bool]:
-    if not db.get(NotificationJob, event_id):
+    if ROLE == "notifications":
+        batch = call("delivery", f"/internal/v1/events?before={event_id + 1}")
+        exists = bool(batch and batch[0]["event_id"] == event_id)
+    else:
+        exists = db.get(NotificationJob, event_id) is not None
+    if not exists:
         raise AppError("NOT_FOUND", "Notification not found.", 404)
     db.execute(insert(Seen).values(event_id=event_id, staff_id=account.id).on_conflict_do_nothing())
     db.commit()
