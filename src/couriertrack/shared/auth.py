@@ -24,6 +24,7 @@ from couriertrack.shared.identity import (
     verify_password,
 )
 from couriertrack.shared.logging import get_logger
+from couriertrack.shared.remote import ROLE, call, internal
 
 router = APIRouter(prefix="/auth", tags=["staff"])
 logger = get_logger("couriertrack.identity")
@@ -69,6 +70,13 @@ def require_header(request: Request) -> None:
 
 
 def current_staff(request: Request, db: Session = Depends(get_db)) -> Staff:
+    if ROLE not in {"combined", "identity"}:
+        require_header(request)
+        profile = Profile.model_validate(
+            call("identity", "/auth/me", cookie=request.headers.get("cookie", ""))
+        )
+        request.state.actor = f"{profile.role}:{profile.id}"
+        return Staff(**profile.model_dump())
     token = request.cookies.get(COOKIE)
     account = None
     if token:
@@ -157,6 +165,12 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 
 
 def create_account(db: Session, body: NewAccount) -> Staff:
+    if (
+        ROLE == "identity"
+        and body.courier_id
+        and not call("delivery", "/internal/v1/active", [str(body.courier_id)])
+    ):
+        raise AppError("COURIER_INACTIVE", "Choose an active courier.", 409)
     account = Staff(
         login=body.login.lower(),
         password_hash=password_hash(body.password.get_secret_value()),
@@ -170,6 +184,23 @@ def create_account(db: Session, body: NewAccount) -> Staff:
         db.rollback()
         raise AppError("ACCOUNT_CONFLICT", "Login or courier link is unavailable.", 409) from exc
     return account
+
+
+if ROLE == "identity":
+
+    @router.post("/internal/sessions", dependencies=[Depends(internal)])
+    def sessions(tokens: list[str], db: Session = Depends(get_db)) -> list[str]:
+        return list(
+            db.scalars(
+                select(LoginSession.digest)
+                .join(Staff, Staff.id == LoginSession.staff_id)
+                .where(
+                    LoginSession.digest.in_(tokens),
+                    LoginSession.expires > datetime.now(UTC),
+                    Staff.active,
+                )
+            )
+        )
 
 
 @router.get("/users", response_model=list[Profile])

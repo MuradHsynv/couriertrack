@@ -18,6 +18,7 @@ from couriertrack.shared.db import engine
 from couriertrack.shared.errors import AppError
 from couriertrack.shared.logging import configure_logging, get_logger
 from couriertrack.shared.middleware import RequestContextMiddleware
+from couriertrack.shared.remote import ROLE
 from couriertrack.tracking.api import router as tracking_router
 from couriertrack.tracking.notifications import router as notifications_router
 from couriertrack.tracking.public_api import router as public_tracking_router
@@ -45,16 +46,25 @@ def create_app() -> FastAPI:
         version=settings.APP_VERSION,
     )
     application.add_middleware(RequestContextMiddleware)
-    application.include_router(auth_router)
-    application.include_router(shifts_router)
-    application.include_router(notifications_router)
-    application.include_router(deliveries_router)
-    protected = [Depends(require_dispatcher)]
-    application.include_router(couriers_router, dependencies=protected)
-    application.include_router(orders_router, dependencies=protected)
-    application.include_router(stops_router, dependencies=protected)
-    application.include_router(public_tracking_router)
-    application.include_router(tracking_router, dependencies=protected)
+    if ROLE != "combined" and not settings.auth_required:
+        raise RuntimeError("Service deployments require authentication")
+    if ROLE in {"combined", "identity"}:
+        application.include_router(auth_router)
+    if ROLE == "combined":
+        application.include_router(shifts_router)
+    if ROLE == "delivery":
+        from couriertrack.service_contracts import router as contracts
+
+        application.include_router(contracts)
+    if ROLE in {"combined", "delivery"}:
+        application.include_router(notifications_router)
+        application.include_router(deliveries_router)
+        protected = [Depends(require_dispatcher)]
+        application.include_router(couriers_router, dependencies=protected)
+        application.include_router(orders_router, dependencies=protected)
+        application.include_router(stops_router, dependencies=protected)
+        application.include_router(public_tracking_router)
+        application.include_router(tracking_router, dependencies=protected)
     # A source checkout retains the semester demo. The API image omits web assets.
     if INDEX_HTML.is_file():
         application.include_router(web_router)
