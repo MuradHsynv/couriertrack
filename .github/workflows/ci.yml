@@ -162,6 +162,7 @@ jobs:
           docker compose build api frontend
           docker compose up -d --no-build --wait --wait-timeout 120
           python tests/compose_smoke.py
+          python tests/restore_drill.py --project ct-smoke
           docker compose down
           docker compose up -d --no-build --wait --wait-timeout 120
           python tests/compose_smoke.py
