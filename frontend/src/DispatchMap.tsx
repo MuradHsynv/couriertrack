@@ -16,6 +16,7 @@ import { Details } from "./Details";
 import { Badge, Failure, Pager, Title, Empty } from "./ui";
 import { center, tiles, type Kind, type Stops, type Stop } from "./mapConfig";
 import "./map.css";
+import LiveLocations from "./LiveLocations";
 
 const start = center(import.meta.env.VITE_MAP_CENTER);
 const provider = tiles(
@@ -311,6 +312,12 @@ export default function DispatchMap() {
           )}
         </div>
       )}
+      <LiveLocations
+        map={map}
+        couriers={couriers.data ?? []}
+        filter={filters.courier_id}
+        reload={reload}
+      />
       <div className="dispatch">
         <div
           className="mapCanvas"

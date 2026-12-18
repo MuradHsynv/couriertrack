@@ -5,6 +5,7 @@ import { api, refresh, steps, dateText, type Order, type Status } from "./api";
 import { Logout, type Profile } from "./Session";
 import { Badge, Dialog, Empty, Failure } from "./ui";
 import "./courier.css";
+import Sharing from "./Sharing";
 
 const actions = {
   PICKED_UP: "Confirm pickup",
@@ -69,6 +70,7 @@ export default function CourierMobile({ user }: { user: Profile }) {
       <div className="driverContent">
         <h1>My deliveries</h1>
         <p className="muted">Signed in as {user.login}</p>
+        <Sharing />
         <div className="toggleView">
           {["Active", "Completed"].map((tab, index) => (
             <button
