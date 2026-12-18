@@ -1,0 +1,97 @@
+# Standalone HTTPS rehearsal. Do not overlay the development configuration.
+name: couriertrack-staging
+
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME}-api:stage
+  build: .
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  environment:
+    APP_ENV: production
+    REQUIRE_AUTH: "true"
+  secrets: [app_password]
+  volumes:
+    - ./deploy/stage.py:/opt/stage.py:ro
+  entrypoint: ["python", "/opt/stage.py"]
+  networks: [database]
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/root_password
+    secrets: [root_password, app_password]
+    volumes:
+      - stage_data:/var/lib/postgresql/data
+      - ./deploy/staging-init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    command: ["migrate"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    networks: [database, web]
+    restart: unless-stopped
+    command: ["serve"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "/opt/stage.py", "check"]
+      interval: 10s
+      timeout: 7s
+      retries: 8
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_TILE_URL: ${VITE_TILE_URL:-}
+        VITE_TILE_CREDIT: ${VITE_TILE_CREDIT:-}
+        VITE_MAP_CENTER: ${VITE_MAP_CENTER:-40.385,49.852}
+    restart: unless-stopped
+    networks: [web]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    secrets: [tls_certificate, tls_key]
+    volumes:
+      - ./deploy/staging-tls.conf:/etc/nginx/couriertrack/staging.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${STAGE_PORT:-8443}:8443"
+
+volumes:
+  stage_data:
+networks:
+  database:
+    internal: true
+  web:
+secrets:
+  root_password:
+    file: ${CT_SECRET_DIR:?Set an external secret directory}/postgres.txt
+  app_password:
+    file: ${CT_SECRET_DIR:?Set an external secret directory}/app.txt
+  tls_certificate:
+    file: ${CT_SECRET_DIR:?Set an external secret directory}/fullchain.pem
+  tls_key:
+    file: ${CT_SECRET_DIR:?Set an external secret directory}/privkey.pem
