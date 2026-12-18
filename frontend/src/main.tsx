@@ -65,7 +65,7 @@ const commonPages = [
   ["/orders", "Orders", ClipboardList, Orders],
   ["/couriers", "Couriers", UserRound, Couriers],
   ["/map", "Dispatch map", MapPin, DispatchMap],
-  ["/track", "Track parcel", Package, Tracking],
+  ["/tracking", "Track parcel", Package, Tracking],
 ] as const;
 function Workspace({ user }: { user: Profile | null }) {
   const staffPages =

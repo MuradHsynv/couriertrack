@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   api,
@@ -111,6 +112,12 @@ export function Details({
               </div>
             ))}
           </dl>
+          <Link
+            className="parcelLink"
+            to={"/tracking?ref=" + encodeURIComponent(item.reference)}
+          >
+            Track this parcel →
+          </Link>
           <Failure
             error={couriers.error}
             retry={() => void couriers.refetch()}

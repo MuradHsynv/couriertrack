@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, RefreshCw } from "lucide-react";
 import { api, ApiError, dateText, labels, type Status } from "./api";
@@ -22,6 +22,7 @@ const descriptions: Record<Status, string> = {
 };
 
 export default function Tracking() {
+  const staff = useLocation().pathname === "/tracking";
   const [params, setParams] = useSearchParams();
   const reference = params.get("ref")?.trim() ?? "";
   const [message, setMessage] = useState("");
@@ -33,11 +34,19 @@ export default function Tracking() {
     gcTime: 0,
   });
   const item = result.data;
+  const publicLink = new URL(
+    "#/track?ref=" + encodeURIComponent(item?.reference ?? ""),
+    location.origin + location.pathname,
+  ).href;
   return (
-    <section className="tracking">
+    <section className={staff ? "tracking staffTracking" : "tracking"}>
       <Title
         name="Track parcel"
-        description="Enter the tracking reference provided by the sender."
+        description={
+          staff
+            ? "Look up a parcel and copy the public link for its recipient."
+            : "Enter the tracking reference provided by the sender."
+        }
       />
       <form
         key={reference}
@@ -95,15 +104,15 @@ export default function Tracking() {
             <button
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(location.href);
+                  await navigator.clipboard.writeText(publicLink);
                   setMessage("Tracking link copied.");
                 } catch {
-                  setMessage("Copy the link from your address bar.");
+                  setMessage("Select and copy the public link below.");
                 }
               }}
             >
               <Copy />
-              Copy link
+              {staff ? "Copy public link" : "Copy link"}
             </button>
             <button
               disabled={result.isFetching}
@@ -114,6 +123,14 @@ export default function Tracking() {
             </button>
           </div>
           <p role="status">{message}</p>
+          {message.startsWith("Select") && (
+            <input
+              readOnly
+              aria-label="Public tracking link"
+              value={publicLink}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          )}
         </article>
       )}
     </section>
