@@ -1,4 +1,10 @@
 **
 !frontend/default.conf
 !frontend/nginx.conf
+!frontend/src/**
+!frontend/index.html
+!frontend/package*.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/eslint.config.js
 !src/couriertrack/web/index.html

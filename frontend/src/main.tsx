@@ -1,0 +1,155 @@
+import { lazy, Suspense, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  HashRouter,
+  NavLink,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+import { QueryClientProvider, useIsFetching } from "@tanstack/react-query";
+import {
+  Package,
+  Menu,
+  ClipboardList,
+  UserRound,
+  ChevronLeft,
+  RefreshCw,
+  Sun,
+  Moon,
+  X,
+} from "lucide-react";
+import { queryClient } from "./api";
+import "@fontsource-variable/inter";
+import "./style.css";
+
+const Orders = lazy(() => import("./Orders"));
+const Couriers = lazy(() => import("./Couriers"));
+const Tracking = lazy(() => import("./Tracking"));
+const pages = [
+  ["/orders", "Orders", ClipboardList, Orders],
+  ["/couriers", "Couriers", UserRound, Couriers],
+  ["/track", "Track parcel", Package, Tracking],
+] as const;
+function Workspace() {
+  const [closed, setClosed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("theme") === "dark",
+  );
+  const { pathname } = useLocation();
+  const busy = useIsFetching();
+  const active = pages.find(([path]) => path === pathname);
+  return (
+    <div
+      className={
+        "app" +
+        (dark ? " dark" : "") +
+        (closed ? " collapsed" : "") +
+        (open ? " expanded" : "")
+      }
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
+      {open && (
+        <button
+          aria-label="Dismiss navigation"
+          className="scrim"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside>
+        <div className="brand">
+          <Package />
+          <span>CourierTrack</span>
+          <button
+            className="icon collapseNav"
+            aria-label="Collapse navigation"
+            onClick={() => setClosed(true)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            className="icon closeNav"
+            aria-label="Close navigation"
+            onClick={() => setOpen(false)}
+          >
+            <X />
+          </button>
+        </div>
+        <nav>
+          {pages.map(([path, label, Icon]) => (
+            <NavLink
+              key={path}
+              to={path}
+              title={label}
+              aria-label={label}
+              onClick={() => setOpen(false)}
+            >
+              <Icon />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <button
+          className="theme"
+          role="switch"
+          aria-label="Dark mode"
+          aria-checked={dark}
+          onClick={() => {
+            setDark(!dark);
+            localStorage.setItem("theme", !dark ? "dark" : "light");
+          }}
+        >
+          {dark ? <Sun /> : <Moon />}
+          <span>Dark mode</span>
+          <i />
+        </button>
+      </aside>
+      <main>
+        <div className="toolbar">
+          <button
+            className="icon plain"
+            aria-label="Toggle navigation"
+            onClick={() =>
+              matchMedia("(max-width: 800px)").matches
+                ? setOpen(!open)
+                : setClosed(!closed)
+            }
+          >
+            <Menu />
+          </button>
+          <span>Workspace</span>
+          <span>/</span>
+          <strong>{active?.[1]}</strong>
+          <button
+            aria-label="Refresh data"
+            className="icon ml-auto"
+            onClick={() => void queryClient.refetchQueries({ type: "active" })}
+          >
+            <RefreshCw className={busy ? "animate-spin" : ""} />
+          </button>
+        </div>
+        <div className="content">
+          <Suspense fallback={<p role="status">Loading workspace…</p>}>
+            <Routes>
+              {pages.map(([path, , , Screen]) => (
+                <Route key={path} path={path} element={<Screen />} />
+              ))}
+              <Route path="*" element={<Navigate to="/orders" replace />} />
+            </Routes>
+          </Suspense>
+        </div>
+      </main>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={queryClient}>
+    <HashRouter>
+      <Workspace />
+    </HashRouter>
+  </QueryClientProvider>,
+);
