@@ -30,6 +30,7 @@ import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./style.css";
 import "./dispatch.css";
+import "./select.css";
 
 const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));

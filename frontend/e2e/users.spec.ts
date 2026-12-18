@@ -19,6 +19,14 @@ test("admin creates a dispatcher and revokes the active session", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Staff accounts" }).click();
   await page.getByRole("button", { name: "Add user" }).click();
+  const role = page.getByRole("combobox", { name: "Role", exact: true });
+  await expect(role).toHaveValue("dispatcher");
+  await role.click();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Courier profile")).toBeVisible();
+  await role.selectOption("dispatcher");
+  await expect(page.getByLabel("Courier profile")).toHaveCount(0);
   const name = "dispatch_" + randomUUID().slice(0, 7);
   const password = randomUUID();
   await page.getByLabel("Username", { exact: true }).fill(name);

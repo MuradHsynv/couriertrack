@@ -1,0 +1,94 @@
+/* Keep the native select's form, keyboard and accessibility behaviour. */
+.app select {
+  cursor: pointer;
+  accent-color: var(--blue);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.app select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.app select:hover:enabled {
+  border-color: var(--muted);
+}
+.app select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+@supports (appearance: base-select) {
+  .app select,
+  .app select::picker(select) {
+    appearance: base-select;
+  }
+  .app select {
+    align-items: center;
+    gap: 8px;
+  }
+  .app select::picker-icon {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: translateY(-2px) rotate(45deg);
+    margin-inline: auto 3px;
+    flex: none;
+    color: var(--muted);
+  }
+  .app select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .app select:open {
+    border-color: var(--blue);
+    outline: 2px solid var(--blue);
+    outline-offset: -1px;
+  }
+  .app select::picker(select) {
+    margin-block: 5px;
+    padding: 4px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    box-shadow: var(--shadow);
+    max-height: min(42dvh, 330px);
+    max-width: calc(100vw - 16px);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .app select option {
+    min-height: 38px;
+    border-radius: 4px;
+    padding: 8px 10px;
+    gap: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .app select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--blue);
+  }
+  .app select option:is(:hover, :focus-visible) {
+    background: var(--hover);
+    outline: none;
+  }
+  .app select option:checked {
+    background: var(--active);
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .app select option:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+  }
+  @media (pointer: coarse) {
+    .app select option {
+      min-height: 44px;
+    }
+  }
+}
