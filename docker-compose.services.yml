@@ -1,0 +1,189 @@
+name: couriertrack-services
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME}-runtime:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-settings: &settings
+  APP_ENV: development
+  REQUIRE_AUTH: "true"
+  CT_INTERNAL_KEY: ${CT_INTERNAL_KEY:?Generate local service secrets first}
+
+services:
+  frontend:
+    image: ${COMPOSE_PROJECT_NAME}-web:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    volumes:
+      - ./deploy/services/static.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/services/Gateway.Dockerfile
+    ports:
+      - "127.0.0.1:${SERVICES_PORT:-18133}:8080"
+    restart: unless-stopped
+    depends_on:
+      identity: {condition: service_healthy}
+      delivery: {condition: service_healthy}
+      location: {condition: service_healthy}
+      notifications: {condition: service_healthy}
+      reporting: {condition: service_healthy}
+      frontend: {condition: service_healthy}
+  migrate:
+    <<: *app
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql+psycopg://courier:${DELIVERY_PASSWORD:?missing}@delivery-db/courier
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      delivery-db: {condition: service_healthy}
+    healthcheck: {disable: true}
+  identity-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courier
+      POSTGRES_PASSWORD: ${IDENTITY_PASSWORD:?missing}
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+      - ./deploy/services/identity.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "courier"]
+      interval: 4s
+      retries: 15
+  identity:
+    <<: *app
+    environment:
+      <<: *settings
+      CT_ROLE: identity
+      DATABASE_URL: postgresql+psycopg://courier:${IDENTITY_PASSWORD:?missing}@identity-db/courier
+    depends_on:
+      identity-db: {condition: service_healthy}
+  delivery-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courier
+      POSTGRES_PASSWORD: ${DELIVERY_PASSWORD:?missing}
+    volumes:
+      - delivery-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "courier"]
+      interval: 4s
+      retries: 15
+  delivery:
+    <<: *app
+    build: .
+    networks:
+      default:
+        aliases: [api]
+    environment:
+      <<: *settings
+      CT_ROLE: delivery
+      NOTIFICATION_WORKER_TOKEN: ${WORKER_KEY:?missing}
+      DATABASE_URL: postgresql+psycopg://courier:${DELIVERY_PASSWORD:?missing}@delivery-db/courier
+    depends_on:
+      delivery-db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+  location-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courier
+      POSTGRES_PASSWORD: ${LOCATION_PASSWORD:?missing}
+    volumes:
+      - location-data:/var/lib/postgresql/data
+      - ./deploy/services/location.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "courier"]
+      interval: 4s
+      retries: 15
+  location:
+    <<: *app
+    environment:
+      <<: *settings
+      CT_ROLE: location
+      DATABASE_URL: postgresql+psycopg://courier:${LOCATION_PASSWORD:?missing}@location-db/courier
+    depends_on:
+      location-db: {condition: service_healthy}
+  notifications-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courier
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_PASSWORD:?missing}
+    volumes:
+      - notifications-data:/var/lib/postgresql/data
+      - ./deploy/services/notifications.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "courier"]
+      interval: 4s
+      retries: 15
+  notifications:
+    <<: *app
+    environment:
+      <<: *settings
+      CT_ROLE: notifications
+      DATABASE_URL: postgresql+psycopg://courier:${NOTIFICATIONS_PASSWORD:?missing}@notifications-db/courier
+    depends_on:
+      notifications-db: {condition: service_healthy}
+  reporting-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courier
+      POSTGRES_PASSWORD: ${REPORTING_PASSWORD:?missing}
+    volumes:
+      - reporting-data:/var/lib/postgresql/data
+      - ./deploy/services/reporting.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "courier"]
+      interval: 4s
+      retries: 15
+  reporting:
+    <<: *app
+    environment:
+      <<: *settings
+      CT_ROLE: reporting
+      DATABASE_URL: postgresql+psycopg://courier:${REPORTING_PASSWORD:?missing}@reporting-db/courier
+    depends_on:
+      reporting-db: {condition: service_healthy}
+  mailpit:
+    profiles: [mail]
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:${SERVICES_INBOX_PORT:-18134}:8025"
+  mail-worker:
+    profiles: [mail]
+    build: ./services/notifications
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      NOTIFICATION_WORKER_TOKEN: ${WORKER_KEY:?missing}
+    depends_on:
+      delivery: {condition: service_healthy}
+      mailpit: {condition: service_started}
+  retention:
+    <<: *app
+    environment:
+      <<: *settings
+      CT_ROLE: location
+      DATABASE_URL: postgresql+psycopg://courier:${LOCATION_PASSWORD:?missing}@location-db/courier
+    command: ["sh", "-ec", "while true; do python -m couriertrack.couriers.cleanup_locations; sleep 60; done"]
+    healthcheck: {disable: true}
+    depends_on:
+      location: {condition: service_healthy}
+      identity: {condition: service_healthy}
+volumes:
+  identity-data:
+  delivery-data:
+  location-data:
+  notifications-data:
+  reporting-data:

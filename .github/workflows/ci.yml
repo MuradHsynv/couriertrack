@@ -183,3 +183,24 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
           severity: HIGH,CRITICAL
+
+  services-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      COMPOSE_FILE: docker-compose.services.yml
+      COMPOSE_ENV_FILES: .env.services
+      CT_DISPOSABLE_DB: "yes"
+      CT_AUTH_TEST_LOGIN: tester
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify private APIs, delivery totals and session revocation
+        run: |
+          python deploy/services/init.py
+          docker compose build gateway frontend delivery
+          docker compose up -d --no-build --wait --wait-timeout 150
+          export CT_AUTH_TEST_PASSWORD="$(openssl rand -hex 24)"
+          printf '%s\n%s\n' "$CT_AUTH_TEST_PASSWORD" "$CT_AUTH_TEST_PASSWORD" | docker compose exec -T identity python -m couriertrack.staff_cli bootstrap tester
+          python tests/services_smoke.py
+      - if: always()
+        run: docker compose down
