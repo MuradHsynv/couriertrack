@@ -12,6 +12,7 @@ import { QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import {
   Package,
   Menu,
+  MapPin,
   ClipboardList,
   UserRound,
   ChevronLeft,
@@ -27,9 +28,11 @@ import "./style.css";
 const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));
 const Tracking = lazy(() => import("./Tracking"));
+const DispatchMap = lazy(() => import("./DispatchMap"));
 const pages = [
   ["/orders", "Orders", ClipboardList, Orders],
   ["/couriers", "Couriers", UserRound, Couriers],
+  ["/map", "Dispatch map", MapPin, DispatchMap],
   ["/track", "Track parcel", Package, Tracking],
 ] as const;
 function Workspace() {

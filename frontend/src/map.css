@@ -1,0 +1,117 @@
+.dispatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 32%);
+  gap: 18px;
+  margin-top: 10px;
+}
+.mapCanvas {
+  min-height: 490px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  isolation: isolate;
+  z-index: 0;
+}
+.mapCanvas .leaflet-control a {
+  color: #1148bc;
+}
+.mapCanvas .leaflet-control-zoom a {
+  color: #192333;
+}
+.mapCanvas .leaflet-control-attribution {
+  color: #172136;
+}
+.pin span {
+  display: block;
+  border: 2px solid #fff;
+  border-radius: 55% 55% 55% 0;
+  transform: rotate(-45deg);
+  height: 28px;
+  width: 28px;
+  background: #1858ed;
+  box-shadow: -2px 3px 5px #18203955;
+}
+.pin span:after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  background: white;
+  border-radius: 100%;
+}
+.pin.dropoff span,
+.legend i:nth-child(2) {
+  background: #db6a02;
+}
+.pin.selected span {
+  outline: 3px solid #172136;
+}
+.pin.preview span {
+  background: #9144cf;
+  outline-style: dashed;
+}
+.mapFilters select {
+  flex: 1;
+}
+.mapFilters .search {
+  width: 46%;
+}
+.editPin,
+.editPin form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.panel.editPin {
+  padding: 20px;
+}
+.editPin .muted,
+.legend {
+  font-size: 13px;
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.segments button {
+  padding-inline: 6px;
+}
+.segments [aria-pressed="true"] {
+  background: var(--active);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 100%;
+  background: #1858ed;
+}
+.legend span {
+  color: var(--muted);
+  margin-left: 10px;
+}
+@media (max-width: 1020px) {
+  .dispatch {
+    grid-template-columns: 1fr;
+  }
+  .mapCanvas {
+    min-height: 330px;
+  }
+  .mapFilters .search {
+    width: 100%;
+  }
+  .mapFilters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .legend span {
+    margin: 0;
+  }
+}

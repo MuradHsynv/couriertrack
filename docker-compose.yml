@@ -48,6 +48,10 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VITE_TILE_URL: ${VITE_TILE_URL:-}
+        VITE_TILE_CREDIT: ${VITE_TILE_CREDIT:-}
+        VITE_MAP_CENTER: ${VITE_MAP_CENTER:-40.385,49.852}
     restart: unless-stopped
     depends_on:
       api:
