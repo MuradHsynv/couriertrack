@@ -1,0 +1,62 @@
+.driver {
+  background: var(--rail);
+  padding-bottom: 30px;
+}
+.driver .publicNav,
+.driverContent {
+  max-width: 670px;
+  margin: auto;
+  padding: 0 18px;
+}
+.driver h1 {
+  font-size: 32px;
+}
+.toggleView {
+  display: flex;
+  gap: 6px;
+  margin: 22px 0 18px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  padding: 5px;
+  border-radius: 12px;
+}
+.toggleView button {
+  flex: 1;
+  border: none;
+}
+.toggleView button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--blue);
+  font-weight: 650;
+}
+.panel.stopCard {
+  padding: 20px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.stopCard h2 {
+  font-size: 19px;
+}
+.stopCard h3 {
+  margin-top: 18px;
+}
+.stopCard dl > div {
+  grid-template-columns: 90px 1fr;
+}
+.directions {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue);
+  font-weight: 600;
+  min-height: 44px;
+}
+.driverActions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.driver button {
+  min-height: 44px;
+}

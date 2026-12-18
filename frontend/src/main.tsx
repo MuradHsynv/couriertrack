@@ -31,6 +31,7 @@ const Orders = lazy(() => import("./Orders"));
 const Couriers = lazy(() => import("./Couriers"));
 const Tracking = lazy(() => import("./Tracking"));
 const DispatchMap = lazy(() => import("./DispatchMap"));
+const CourierMobile = lazy(() => import("./CourierMobile"));
 const pages = [
   ["/orders", "Orders", ClipboardList, Orders],
   ["/couriers", "Couriers", UserRound, Couriers],
@@ -48,18 +49,9 @@ function Workspace({ user }: { user: Profile | null }) {
   const active = pages.find(([path]) => path === pathname);
   if (user?.role === "courier")
     return (
-      <div className="app">
-        <div className="publicNav">
-          <div className="brand">
-            <Package />
-            CourierTrack
-          </div>
-          <Logout user={user} />
-        </div>
-        <p className="empty">
-          A courier account cannot open the dispatcher workspace.
-        </p>
-      </div>
+      <Suspense fallback={<p role="status">Loading deliveries…</p>}>
+        <CourierMobile user={user} />
+      </Suspense>
     );
   return (
     <div
