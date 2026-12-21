@@ -1,0 +1,30 @@
+.saved-parcels {
+  margin-top: 20px;
+}
+.saved-parcels h2 {
+  margin-top: 0;
+}
+.saved-parcels__list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.saved-parcels__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.saved-parcels__list a {
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.tracking-copy-fallback {
+  display: grid;
+  gap: 6px;
+}
+.tracking-copy-fallback input {
+  width: 100%;
+}

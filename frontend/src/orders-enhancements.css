@@ -1,0 +1,56 @@
+.orders-enhancements {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0 0 14px;
+}
+
+.orders-enhancements label {
+  color: var(--muted);
+}
+
+.orders-table--compact th,
+.orders-table--compact td {
+  padding-block: 4px;
+  height: 40px;
+}
+
+.manifest-dialog {
+  display: grid;
+  gap: 14px;
+}
+
+label.manifest-private {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.manifest-private input {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin-top: 2px;
+  accent-color: var(--blue);
+}
+
+.manifest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .orders-table--compact tr {
+    padding-block: 7px;
+    gap: 4px;
+  }
+  .orders-table--compact td {
+    padding-block: 0;
+    height: auto;
+  }
+}

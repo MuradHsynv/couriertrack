@@ -1,0 +1,32 @@
+/* Retain the native picker and its platform keyboard and touch behavior. */
+.app select {
+  cursor: pointer;
+  color-scheme: light;
+  accent-color: var(--blue);
+  text-overflow: ellipsis;
+}
+
+.app.dark select {
+  color-scheme: dark;
+}
+
+.app select:hover:enabled {
+  border-color: var(--muted);
+}
+
+.app select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.app select option,
+.app select optgroup {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (pointer: coarse) {
+  .app select {
+    min-height: 44px;
+  }
+}
